@@ -6,25 +6,25 @@
    từng cặp (bộ tiêu chuẩn, vật liệu) trong trình duyệt. Thiếu S thì không tính.
 
    Hai trị S điền sẵn (A106 Gr.B, TP304) lấy từ một hồ sơ tính toán đã duyệt theo
-   B31.3 và chỉ dùng cho B31.3. SMYS quy đổi từ ksi, dùng cho B31.8. */
+   B31.3 và chỉ dùng cho B31.3. SMYS quy đổi từ ksi (B31.8 Phụ lục D). */
 (function (root) {
   'use strict';
 
   const SRC_DOC = 'từ hồ sơ tính toán đã duyệt — cần đối chiếu B31.3 Bảng A-1';
 
   const LIST = [
-    { id: 'a106b', name: 'ASTM A106 Gr.B', S: { b31_3: 138 }, SMYS: 241 },
-    { id: 'a53b', name: 'ASTM A53 Gr.B', SMYS: 241 },
-    { id: 'a333_6', name: 'ASTM A333 Gr.6', SMYS: 241 },
+    { id: 'a106b', name: 'ASTM A106 Gr.B', S: { b31_3: 138 }, SMYS: 241.3 },
+    { id: 'a53b', name: 'ASTM A53 Gr.B', SMYS: 241.3 },
+    { id: 'a333_6', name: 'ASTM A333 Gr.6', SMYS: 241.3 },
     { id: 'a312_304', name: 'ASTM A312 TP304', S: { b31_3: 138 } },
     { id: 'a312_304l', name: 'ASTM A312 TP304L' },
     { id: 'a312_316', name: 'ASTM A312 TP316' },
     { id: 'a312_316l', name: 'ASTM A312 TP316L' },
-    { id: 'api5l_b', name: 'API 5L Gr.B', SMYS: 241 },
-    { id: 'api5l_x42', name: 'API 5L X42', SMYS: 290 },
-    { id: 'api5l_x52', name: 'API 5L X52', SMYS: 359 },
-    { id: 'api5l_x60', name: 'API 5L X60', SMYS: 414 },
-    { id: 'api5l_x65', name: 'API 5L X65', SMYS: 448 },
+    { id: 'api5l_b', name: 'API 5L Gr.B', SMYS: 241.3 },
+    { id: 'api5l_x42', name: 'API 5L X42', SMYS: 289.5 },
+    { id: 'api5l_x52', name: 'API 5L X52', SMYS: 358.5 },
+    { id: 'api5l_x60', name: 'API 5L X60', SMYS: 413.6 },
+    { id: 'api5l_x65', name: 'API 5L X65', SMYS: 448.1 },
     { id: 'other', name: 'Vật liệu khác (tự nhập S)' }
   ];
 

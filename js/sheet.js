@@ -57,7 +57,7 @@
         : paramRow(sym, desc, val.toFixed(n), unit));
     }
     h.push('</table>');
-    h.push('<div class="sh-eq"><b>Thay số — NPS ' + esc(ctx.exNps) + '</b><br>' +
+    h.push('<div class="sh-eq sh-calc"><b>Thay số — NPS ' + esc(ctx.exNps) + '</b><br>' +
       ctx.explain.map(esc).join('<br>') + '</div>');
 
     h.push('<div class="sh-h">3. KẾT QUẢ</div>');
@@ -111,16 +111,26 @@
       h.push('</ol>');
     }
 
-    h.push('<div class="sh-h">5. GIỚI HẠN CỦA KẾT QUẢ</div>');
+    h.push('<div class="sh-h">' + (warns && warns.length ? 5 : 4) + '. GIỚI HẠN CỦA KẾT QUẢ</div>');
     h.push('<ul class="sh-lim">' + RP.LIMITS.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>');
-
-    h.push('<div class="sh-foot"><span>' + esc(meta.docNo || '') + '</span>' +
-      '<span>Rev ' + esc(meta.rev || '0') + '</span>' +
-      '<span>' + esc(meta.date || '') + '</span></div>');
 
     return h.join('');
   }
 
   root.PTW = root.PTW || {};
-  root.PTW.sheet = { build };
+  /* Chân trang đặt trong lề trang (không dùng position:fixed vì sẽ đè lên dòng
+     cuối của bảng khi tờ tính dài hơn một trang). */
+  function pageCSS(meta) {
+    const q = s => '"' + String(s || '').replace(/["\\]/g, '\\$&').replace(/\s+/g, ' ') + '"';
+    const st = "; font: 8pt 'Times New Roman', serif; border-top: 0.5pt solid #000; " +
+      'padding-top: 2pt; vertical-align: top; color: #000; width: 33.3%; ';
+    return '@media print { @page {' +
+      '@bottom-left { content: ' + q(meta.docNo) + st + 'text-align: left; }' +
+      '@bottom-center { content: ' + q('Rev ' + (meta.rev || '0') + '  ·  ' + (meta.date || '')) + st +
+        'text-align: center; }' +
+      '@bottom-right { content: "Trang " counter(page) " / " counter(pages)' + st +
+        'text-align: right; } } }';
+  }
+
+  root.PTW.sheet = { build, pageCSS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

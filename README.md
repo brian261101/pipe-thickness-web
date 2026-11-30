@@ -60,9 +60,12 @@ MAWP: đảo chính phương trình của bộ tiêu chuẩn với chiều dày 
 | **W** giảm bền mối hàn | chỉ với ống hàn; ống đúc khoá 1,0 | giảm → dày lên |
 | **Y** (y) | 0,4 mặc định; thành dày thì tự tính | giảm → dày lên |
 | **F**, **T** (B31.8) | F theo Class Location; T nhập tay | giảm → dày lên |
-| **c** | dư ăn mòn + chiều sâu ren NPT theo NPS, hoặc rãnh + 0,5 mm | tăng → dày lên |
+| **c** | dư ăn mòn + chiều sâu ren NPT theo NPS, hoặc rãnh + dung sai (B31.3: 0,5 mm; B31.1: 0,40 mm) | tăng → dày lên |
 | **Dung sai chế tạo** | 12,5 %, 0,3 mm, 0, hoặc tự nhập (% hay mm) | tăng → dày lên |
 | **Chiều dày tối thiểu kết cấu** | yêu cầu dự án | giới hạn dưới |
+
+B31.1: Phụ lục A ghi trị **S×E**. Với ống hàn, nhập trị của ống đúc cùng mác rồi chọn kiểu mối
+hàn, hoặc nhập trị SE và chọn *S đã gồm E*. B31.8: ống ren / xẻ rãnh không mỏng hơn STD.
 
 Tab **3· Thông số ảnh hưởng** tách chiều dày đặt hàng thành phần áp suất, ăn mòn, ren/rãnh,
 dung sai, chỉ ra phần nào quyết định, và tính mức tăng khi từng thông số đổi 10 %.
@@ -75,16 +78,28 @@ E, W, Y, c, dung sai nằm ngoài khoảng hợp lệ thì **từ chối tính**
 
 ## Tự kiểm chứng
 
-Nút **Tự kiểm chứng** chạy **81 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
+Nút **Tự kiểm chứng** chạy **85 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
 (3a) khớp (3b); MAWP đảo ngược đúng cho cả ba bộ tiêu chuẩn; thành dày khớp Lamé với c = 0 và
-c = 2; nhánh `y` của B31.1; B31.8 tính tay; ren, rãnh, dung sai mm; chọn schedule nhẹ nhất theo
+c = 2; nhánh `y` của B31.1; B31.8 tính tay; ren, rãnh theo từng tiêu chuẩn, dung sai mm, STD tối thiểu của B31.8; chọn schedule nhẹ nhất theo
 chiều dày; chiều tác động của từng thông số; và từ chối các số liệu sai.
+
+---
+
+## Đã đối chiếu
+
+| Tiêu chuẩn | Bản đã đọc | Phần khớp |
+|---|---|---|
+| B31.3 | 2016 | pt (3a), t ≥ D/6, P/SE > 0,385, c; E Bảng 302.3.4; W Bảng 302.3.5; Y Bảng 304.1.1 |
+| B31.1 | 2022 | pt (7), D/tₘ < 6; E Bảng 102.4.3-1; W Bảng 102.4.7-1; y Bảng 104.1.2-1; §102.4.2 |
+| B31.8 | 2003 | công thức, dung sai nằm trong F; F, E, T; SMYS Phụ lục D |
+
+Dự án dùng bản khác thì phải đối chiếu lại.
 
 ---
 
 ## Xuất PDF và Excel
 
-**Xuất PDF** dựng tờ tính toán A4 rồi gọi hộp thoại in của trình duyệt — chọn *Lưu thành PDF*.
+**Xuất PDF** dựng tờ tính toán A4 rồi gọi hộp thoại in của trình duyệt — chọn *Lưu thành PDF*. Chân trang có số trang (Chrome / Edge).
 **Xuất Excel** chừa hai ô trống ở khung tên để chèn logo. Sau khi sửa số liệu phải bấm TÍNH lại
 thì mới xuất được.
 

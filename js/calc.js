@@ -133,7 +133,7 @@
       y = yFor(tm);
       warnings.push({ lv: 'warn',
         text: 'D/tₘ < 6 — dùng y = d/(d + D) thay cho y đã nhập.',
-        basis: 'ASME B31.1 §104.1.2 (A)' });
+        basis: 'ASME B31.1 Bảng 104.1.2-1, ghi chú (b)' });
     }
     const out = { t: tm - o.c, tm, Y: y, thick, warnings, code: 'ASME B31.1' };
     return finish(out, o, (a, Tp) => 2 * SEW * a / (D - 2 * yFor(Tp) * a));

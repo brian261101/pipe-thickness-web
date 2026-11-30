@@ -75,11 +75,12 @@
   }
 
   const NOTES = {
-    b31_3: 'Y = 0,4 cho thép ngoài vùng dão (gang xám: 0) — Bảng 304.1.1. W = 1,0 ngoài vùng ' +
-           'dão — Bảng 302.3.5; ống đúc không dùng W.',
-    b31_1: 'y = 0,4 cho thép ngoài vùng dão — Bảng 104.1.2(A). W = 1,0 ngoài vùng dão — ' +
-           'Bảng 102.4.7; ống đúc không dùng W.',
-    b31_8: 'F theo Bảng 841.1.6-1, E theo Bảng 841.1.7-1. T theo Bảng 841.1.8-1, thường bằng 1,0.'
+    b31_3: 'Y = 0,4 cho thép ngoài vùng dão (gang xám: 0) — Bảng 304.1.1. W = 1,0 cho ống đúc, thép ' +
+           'carbon, và mọi ống hàn dưới vùng dão — Bảng 302.3.5.',
+    b31_1: 'y = 0,4 cho thép ngoài vùng dão (gang: 0) — Bảng 104.1.2-1. W = 1,0 cho ống đúc, thép ' +
+           'carbon, và mọi ống hàn dưới vùng dão — Bảng 102.4.7-1.',
+    b31_8: 'F theo Bảng 841.1.6-1; giao cắt, cầu, cụm chế tạo sẵn và trạm có F riêng ở Bảng 841.1.6-2. ' +
+           'E theo Bảng 841.1.7-1. T = 1,0 trong điều kiện thường — Bảng 841.1.8-1.'
   };
 
   /* changed = true khi người dùng vừa đổi bộ tiêu chuẩn (không phải lúc nạp trang) */
@@ -94,9 +95,12 @@
       $('wrap-' + k).style.display = ci.uses.indexOf(k) >= 0 ? '' : 'none';
     }
     $('lbl-S').textContent = ci.sLabel;
-    $('snote').textContent = ci.key === 'b31_8'
-      ? 'SMYS: giới hạn chảy danh định của ống.'
-      : 'Nhập S theo ' + ci.sRef + ', chưa nhân E và W. Công cụ nhớ S riêng cho từng vật liệu và bộ tiêu chuẩn.';
+    $('snote').textContent = {
+      b31_3: 'Nhập S theo B31.3 Bảng A-1 (trị chưa nhân E).',
+      b31_1: 'Phụ lục A đã nhân E. Ống hàn: nhập trị của ống ĐÚC cùng mác rồi chọn kiểu mối hàn, ' +
+             'hoặc nhập trị SE của ống hàn và chọn "S đã gồm E" ở Bước 3.',
+      b31_8: 'SMYS: giới hạn chảy danh định của ống.'
+    }[ci.key] + ' Công cụ nhớ S riêng cho từng vật liệu và bộ tiêu chuẩn.';
     $('fnote').textContent = NOTES[ci.key];
 
     const cur = $('joint').value || 'smls';
@@ -408,7 +412,13 @@
   }
   function exportPDF() {
     if (!ready()) return;
-    $('sheet').innerHTML = P.sheet.build(meta(), lastCtx, lastRows, lastWarns);
+    const m = meta();
+    $('sheet').innerHTML = P.sheet.build(m, lastCtx, lastRows, lastWarns);
+    $('print-page').textContent = P.sheet.pageCSS(m);
+    // tên file PDF mặc định lấy theo tiêu đề trang
+    const title = document.title;
+    document.title = (m.docNo || 'tinh_toan_chieu_day_ong') + (m.rev ? '_Rev' + m.rev : '');
+    window.addEventListener('afterprint', () => { document.title = title; }, { once: true });
     // để trình duyệt kịp dựng lại bố cục trước khi mở hộp thoại in
     setTimeout(() => window.print(), 60);
   }

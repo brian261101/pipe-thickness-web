@@ -245,9 +245,6 @@ input[readonly] { color: var(--fg3); border-style: dashed; }
     display: block;
     font-family: 'Times New Roman', Times, serif;
     color: #000;
-    /* chân trang position:fixed nằm trong page box nên sẽ đè lên dòng cuối
-       nếu không chừa chỗ */
-    padding-bottom: 10mm;
   }
 
   .sh-tb { width: 100%; border-collapse: collapse; }
@@ -270,6 +267,8 @@ input[readonly] { color: var(--fg3); border-style: dashed; }
     border: 1px solid #000; padding: 5pt 8pt; margin: 4pt 0 6pt;
     font-family: 'Cambria Math', 'Times New Roman', serif; font-size: 10pt;
   }
+  .sh-calc { font-family: 'Times New Roman', Times, serif; font-size: 9pt; line-height: 1.5;
+    break-inside: avoid; }
   .sh-eq .ref { font-size: 8pt; font-style: italic; margin-top: 3pt; }
 
   .sh-alert {
@@ -303,13 +302,6 @@ input[readonly] { color: var(--fg3); border-style: dashed; }
 
   .sh-lim { font-size: 8pt; margin: 3pt 0 0 14pt; }
   .sh-lim li { margin-bottom: 2pt; }
-
-  .sh-foot {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    display: flex; justify-content: space-between;
-    border-top: 1px solid #000; padding-top: 2pt;
-    font-size: 8pt;
-  }
 }
 
 button:disabled, button:disabled:hover {

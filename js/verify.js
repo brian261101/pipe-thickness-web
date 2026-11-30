@@ -105,7 +105,14 @@
       const r = SEL.runRange(mk({ endId: 'npt', c: 1 }), ['2'])[0];
       chk('c = ăn mòn + ren [mm]', r.tm - r.t, 1 + 0.8 * 25.4 / 11.5, 1e-9);
       const g = SEL.runRange(mk({ endId: 'groove', groove: 1.6, c: 0 }), ['4'])[0];
-      chk('Rãnh cộng 0,5 mm dung sai [mm]', g.tm - g.t, 2.1, 1e-9);
+      chk('B31.3: rãnh cộng 0,5 mm dung sai [mm]', g.tm - g.t, 2.1, 1e-9);
+      const g1 = SEL.runRange(mk({ codeKey: 'b31_1', S: 118, endId: 'groove', groove: 1.6, c: 0 }), ['4'])[0];
+      chk('B31.1: rãnh cộng 0,40 mm dung sai [mm]', g1.tm - g1.t, 2.0, 1e-9);
+      const b8 = mk({ codeKey: 'b31_8', S: 358.5, F: 0.72, Tf: 1, tol: 0, c: 0, P: 2, endId: 'npt' });
+      chk('B31.8: ống ren NPS 4 không mỏng hơn STD [mm]', SEL.runRange(b8, ['4'])[0].need, 6.02, 1e-9);
+      chk('B31.8: ống hàn NPS 4 không bị ép STD [mm]',
+          SEL.runRange(Object.assign({}, b8, { endId: 'weld' }), ['4'])[0].need,
+          2 * 114.3 / (2 * 358.5 * 0.72), 1e-9);
       const m = C.compute('b31_3', mk({ D: 114.3, tolType: 'mm', tol: 0.3, Tnom: 0 }));
       chk('Dung sai mm: đặt hàng = tₘ + 0,3 [mm]', m.tOrder, m.tm + 0.3, 1e-12);
     }
@@ -126,6 +133,13 @@
       const it = SEL.sensitivity(mk(Object.assign({ codeKey: code, P: 5, endId: 'npt' }, o)),
                                  '6').items;
       yes('Chiều tác động đúng dấu — ' + code, it.every(x => x.dOrder > 0));
+    }
+
+    /* B31.1: nhập trị ống đúc rồi nhân E, hay nhập thẳng trị SE (E = 1), phải ra như nhau */
+    {
+      const a = C.compute('b31_1', mk({ D: 114.3, P: 5, S: 118, E: 0.85, Tnom: 0 }));
+      const b = C.compute('b31_1', mk({ D: 114.3, P: 5, S: 118 * 0.85, E: 1, Tnom: 0 }));
+      chk('B31.1: S rồi nhân E bằng nhập thẳng SE [mm]', a.tm, b.tm, 1e-12);
     }
 
     /* S không được dùng lẫn giữa các bộ tiêu chuẩn */

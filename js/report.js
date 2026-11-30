@@ -34,20 +34,21 @@
       ['E', 'Hệ số mối hàn dọc — ' + ctx.jointLabel + ' (' + ctx.eRef + ')', ctx.E, 2, '']];
     if (isB8) {
       p.push(['F', 'Hệ số thiết kế — ' + ctx.FLabel.replace(/ — F = .*/, '') +
-                   ' (B31.8 Bảng 841.1.6-1)', ctx.F, 2, '']);
+                   ' (B31.8 Bảng 841.1.6-1 / -2)', ctx.F, 2, '']);
       p.push(['T', 'Hệ số giảm bền (B31.8 Bảng 841.1.8-1)', ctx.Tf, 3, '']);
     } else {
       const b1 = ctx.codeKey === 'b31_1';
       p.push(['W', ctx.welded
-        ? 'Hệ số giảm bền mối hàn (' + (b1 ? 'B31.1 Bảng 102.4.7' : 'B31.3 Bảng 302.3.5') + ')'
+        ? 'Hệ số giảm bền mối hàn (' + (b1 ? 'B31.1 Bảng 102.4.7-1' : 'B31.3 Bảng 302.3.5') + ')'
         : 'Hệ số giảm bền mối hàn — ống đúc, không áp dụng', ctx.W, 2, '']);
       p.push([b1 ? 'y' : 'Y', 'Hệ số vật liệu (' +
-        (b1 ? 'B31.1 Bảng 104.1.2(A)' : 'B31.3 Bảng 304.1.1') + ')', ctx.Y, 3, '']);
+        (b1 ? 'B31.1 Bảng 104.1.2-1' : 'B31.3 Bảng 304.1.1') + ')', ctx.Y, 3, '']);
     }
     p.push(['c', 'Dư ăn mòn / mài mòn', ctx.c, 2, 'mm']);
     p.push(['', 'Đầu nối: ' + ctx.endLabel +
       (ctx.endId === 'npt' ? ' — chiều sâu ren theo từng NPS, cộng vào c' : '') +
-      (ctx.endId === 'groove' ? ' — sâu ' + ctx.groove.toFixed(2) + ' + 0,5 mm, cộng vào c' : ''),
+      (ctx.endId === 'groove' ? ' — sâu ' + ctx.groove.toFixed(2) + ' + ' +
+        D.GROOVE_TOL[ctx.codeKey].toFixed(2) + ' mm, cộng vào c' : ''),
       null, 0, '']);
     p.push(['', 'Dung sai chế tạo (âm)', ctx.tolType === 'mm' ? ctx.tol : ctx.tol * 100,
       ctx.tolType === 'mm' ? 2 : 1, ctx.tolType === 'mm' ? 'mm' : '%']);

@@ -172,7 +172,7 @@
     }
 
     /* ---------- 5. giới hạn ---------- */
-    sh.text(r, 1, '5. GIỚI HẠN CỦA KẾT QUẢ', S.SECTION);
+    sh.text(r, 1, (warns && warns.length ? 5 : 4) + '. GIỚI HẠN CỦA KẾT QUẢ', S.SECTION);
     r++;
     for (const t of RP.LIMITS) {
       sh.merge(r, 1, r, NC);
