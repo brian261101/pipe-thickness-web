@@ -1,126 +1,92 @@
-# Tính chiều dày thành ống &amp; chọn ống
+# Tính chiều dày thành ống
 
-Công cụ web tính **chiều dày thành ống chịu áp suất trong** theo **ASME B31.3 /
-B31.1 / B31.8**, chọn schedule phù hợp cho cả dải kích cỡ, và **sàng lọc vật liệu
-ống theo lưu chất và nhiệt độ thiết kế**. Xuất ra **tờ tính toán PDF** đúng dạng hồ sơ.
+Công cụ web tính **chiều dày thành ống thẳng chịu áp suất trong** theo **ASME B31.3 /
+B31.1 / B31.8**: công thức, các hệ số đi vào công thức, schedule nhẹ nhất còn đạt cho cả
+dải kích cỡ, và **thông số nào đang quyết định chiều dày**. Xuất tờ tính toán PDF, Excel.
 
-Chạy **hoàn toàn trong trình duyệt** — không cần cài gì, không máy chủ, không có dữ
-liệu nào rời khỏi máy bạn.
+Chạy **hoàn toàn trong trình duyệt** — không cần cài gì, không có dữ liệu nào rời khỏi máy.
 
 **👉 Dùng ngay: https://brian261101.github.io/pipe-thickness-web/**
 
-> ⚠️ Công cụ **sàng lọc và định cỡ sơ bộ**. Hồ sơ phát hành phải được kỹ sư có thẩm
-> quyền kiểm tra độc lập. Xem mục *Giới hạn*.
+> ⚠️ Công cụ **định cỡ sơ bộ**. Hồ sơ phát hành phải được kỹ sư có thẩm quyền kiểm tra
+> độc lập. Xem mục *Giới hạn*.
 
 ---
 
-## Quy trình
-
-Công cụ **bắt buộc chọn bộ tiêu chuẩn thiết kế trước**, vì mỗi bộ dùng phương trình
-và bộ hệ số khác nhau. Chưa chọn thì các bước sau bị khoá.
-
-| Bước | Nội dung |
-|---|---|
-| **1** | Chọn bộ tiêu chuẩn — B31.3, B31.1 hoặc B31.8 |
-| **2** | Điều kiện thiết kế: P, T, dư ăn mòn c, dung sai chế tạo |
-| **3** | Hệ số: E, W, Y (Y tự điền 0,4 khi T ≤ 482 °C), hoặc F và T cho B31.8 |
-| **4** | Dải kích cỡ và cách chọn schedule (tự chọn nhẹ nhất, hoặc ép một schedule) |
-| **5** | Lưu chất và vật liệu → xem bảng sàng lọc vật liệu |
-| **6** | TÍNH → bảng kết quả, cảnh báo, báo cáo, và **Xuất PDF** |
-
----
-
-## Phương trình
+## Công thức
 
 ### ASME B31.3 §304.1.2 (a), pt (3a)
 ```
-t  = P·D₀ / (2·(S·E·W + P·Y))
-tₘ = t + c                                    §304.1.1 (a)
-Đặt hàng tối thiểu ≥ tₘ / (1 − dung sai)
-Đạt khi  T_nom·(1 − dung sai) ≥ tₘ
+t  = P·D / [2·(S·E·W + P·Y)]
+tₘ = t + c                                       §304.1.1 (a)
 ```
+Khi **t ≥ D/6**: `Y = (d + 2c)/(D + d + 2c)`, trong đó d là đường kính trong của ống mới,
+nên `d + 2c = D − 2t`. Thay vào (3a) ra nghiệm đóng, trùng công thức Lamé:
+```
+t = (D/2)·[1 − √((SEW − P)/(SEW + P))]
+```
+Khi t ≥ D/6 hoặc **P/(S·E) > 0,385**, công cụ cảnh báo phải xét riêng theo §304.1.2 (b).
 
-Khi **t ≥ D₀/6** thì pt (3a) không còn áp dụng. Công cụ tự phát hiện, giải lặp với
-`Y = (d + 2c)/(D₀ + d + 2c)` theo ghi chú Bảng 304.1.1, và **cảnh báo** rằng
-§304.1.2 (b) còn đòi hỏi xét lý thuyết phá huỷ, mỏi và ứng suất nhiệt.
+### ASME B31.1 §104.1.2
+```
+tₘ = P·D / [2·(S·E·W + P·y)] + A
+```
+Khi `D/tₘ < 6`: `y = d/(d + D)`, `d = D − 2·tₘ`.
 
-### Áp suất lớn nhất cho phép
-Đảo ngược chính phương trình trên với chiều dày còn lại sau dung sai và ăn mòn:
+### ASME B31.8 §841.1.1
 ```
-MAWP = 2·S·E·W·t_avail / (D₀ − 2·Y·t_avail),   t_avail = T_nom(1−tol) − c
+t = P·D / (2·S·F·E·T)
 ```
+S = SMYS. t là chiều dày **danh nghĩa**, dung sai chế tạo đã nằm trong F nên mặc định
+không trừ thêm.
 
-### ASME B31.1 §104.1.2 · ASME B31.8 §841.1.1
+### Dung sai, đặt hàng và MAWP
 ```
-B31.1:  tₘ = P·D / (2·(S·E + P·y)) + A
-B31.8:  t  = P·D / (2·S·F·E·T)       S = SMYS, F theo Class Location
+T′ = T_nom·(1 − tol)     hoặc   T_nom − tol_mm        Đạt khi T′ ≥ tₘ
+Đặt hàng ≥ tₘ/(1 − tol)  hoặc   tₘ + tol_mm           và ≥ chiều dày tối thiểu kết cấu
+MAWP: đảo chính phương trình của bộ tiêu chuẩn với chiều dày còn lại a = T′ − c
 ```
 
 ---
 
-## Vì sao công cụ **không** kèm sẵn Bảng A-1
+## Thông số ảnh hưởng đến chiều dày
 
-Ứng suất cho phép **S** quyết định trực tiếp chiều dày. Nhập sai S thì ra ống mỏng
-hơn mức an toàn, và **không phép kiểm tra nào phía sau phát hiện được**. Bảng A-1 lại
-là bảng tra có bản quyền, thay đổi theo từng lần tái bản, và phụ thuộc cả mác — dạng
-sản phẩm — nhiệt độ.
+| Thông số | Lấy ở đâu | Chiều tác động |
+|---|---|---|
+| **P** áp suất thiết kế | người dùng nhập | tăng → dày lên |
+| **D** đường kính ngoài | theo NPS, B36.10M / B36.19M | tăng → dày lên |
+| **S** ứng suất cho phép / SMYS | người dùng nhập, nhớ **riêng theo từng bộ tiêu chuẩn** | giảm → dày lên |
+| **E** mối hàn dọc | theo kiểu ống, **mỗi bộ tiêu chuẩn một bảng**; tự nhập được | giảm → dày lên |
+| **W** giảm bền mối hàn | chỉ với ống hàn; ống đúc khoá 1,0 | giảm → dày lên |
+| **Y** (y) | 0,4 mặc định; thành dày thì tự tính | giảm → dày lên |
+| **F**, **T** (B31.8) | F theo Class Location; T nhập tay | giảm → dày lên |
+| **c** | dư ăn mòn + chiều sâu ren NPT theo NPS, hoặc rãnh + 0,5 mm | tăng → dày lên |
+| **Dung sai chế tạo** | 12,5 %, 0,3 mm, 0, hoặc tự nhập (% hay mm) | tăng → dày lên |
+| **Chiều dày tối thiểu kết cấu** | yêu cầu dự án | giới hạn dưới |
 
-Nên S là số **bạn nhập**, kèm ghi chú nguồn, lưu trong trình duyệt. Mỗi vật liệu có
-một danh sách điểm `nhiệt độ : S` và công cụ **nội suy tuyến tính** giữa các điểm.
-Thiếu S thì **từ chối tính** chứ không lặng lẽ ra số.
+Tab **3· Thông số ảnh hưởng** tách chiều dày đặt hàng thành phần áp suất, ăn mòn, ren/rãnh,
+dung sai, chỉ ra phần nào quyết định, và tính mức tăng khi từng thông số đổi 10 %.
 
-Làm một lần rồi bấm **Xuất thư viện** ra JSON để cả công ty dùng chung — đó là cách
-đúng: một thư viện đã được kiểm tra, dùng lại cho mọi dự án.
-
----
-
-## Chọn vật liệu theo lưu chất và nhiệt độ
-
-Bảng sàng lọc xếp hạng vật liệu theo mức phù hợp ở nhiệt độ thiết kế hiện tại, mỗi
-cảnh báo có ghi cơ sở:
-
-- **Nhiệt độ thấp** — so nhiệt độ thiết kế với mốc của vật liệu (thép carbon −29 °C,
-  A333 Gr.6 −45 °C, Gr.3 −101 °C, 9 % Ni −196 °C, austenit −198 °C). Yêu cầu thử va
-  đập tra ASME B31.3 §323.2.2 và Hình 323.2.2A.
-- **Sour service** — H₂S: giới hạn độ cứng và vật liệu theo NACE MR0175 / ISO 15156.
-- **Clorua** — nước biển với inox austenit: rỗ và nứt do ăn mòn ứng suất; công cụ
-  đánh dấu **không phù hợp** và gợi ý duplex / hợp kim Ni.
-- **CSCC dưới lớp bảo ôn** — austenit trên ~60 °C có clorua.
-
-Kết luận tổng thể tính **cả hai phía**: chiều dày đủ mà vật liệu không dùng được ở
-nhiệt độ thiết kế thì vẫn báo **KHÔNG ĐẠT**.
-
----
-
-## Xuất PDF
-
-Nút **Xuất PDF** dựng một tờ tính toán A4 rồi gọi hộp thoại in của trình duyệt —
-chọn *Lưu thành PDF*. Không nhúng thư viện PDF nào, nên chữ trong file **chọn và tìm
-được**, tiếng Việt hiển thị đúng.
-
-Tờ in gồm: khung tên (công trình, hạng mục, số tài liệu, rev, người lập / kiểm tra /
-phê duyệt, ngày) → cơ sở tính toán và phương trình → khối tham số dạng
-`ký hiệu : diễn giải : trị số : đơn vị` → bảng kết quả → cảnh báo → giới hạn của kết
-quả → chân trang lặp lại mỗi trang.
-
-*Muốn có số trang: bật “Headers and footers” trong hộp thoại in của trình duyệt.*
+S, E, W, Y, F, T phải lấy đúng điều kiện làm việc của dự án; công cụ không kiểm tra được.
+Công cụ không kèm bảng ứng suất S (có bản quyền, đổi theo từng lần tái bản). Thiếu S, hoặc
+E, W, Y, c, dung sai nằm ngoài khoảng hợp lệ thì **từ chối tính**.
 
 ---
 
 ## Tự kiểm chứng
 
-Nút **Tự kiểm chứng** chạy ngay trong trình duyệt **40 phép kiểm tra**:
+Nút **Tự kiểm chứng** chạy **81 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
+(3a) khớp (3b); MAWP đảo ngược đúng cho cả ba bộ tiêu chuẩn; thành dày khớp Lamé với c = 0 và
+c = 2; nhánh `y` của B31.1; B31.8 tính tay; ren, rãnh, dung sai mm; chọn schedule nhẹ nhất theo
+chiều dày; chiều tác động của từng thông số; và từ chối các số liệu sai.
 
-- 33 phép so `t`, `tₘ`, `T′` của 11 kích cỡ với kết quả tính tay theo pt (3a)
-- MAWP phải **đảo ngược đúng** phương trình (đặt chiều dày vừa khít tₘ thì MAWP phải
-  bằng đúng P thiết kế)
-- Chiều dày đặt hàng tối thiểu khớp với `tₘ/(1−tol)`
-- Nhánh **thành dày** `t ≥ D₀/6` được phát hiện và nghiệm lặp tự nhất quán
-- Nội suy S theo nhiệt độ
-- Thiếu S thì **báo lỗi**, không tính bừa
+---
 
-Bài toán mẫu dùng P = 1,0 MPa · S = 138 MPa · E = W = 1,0 · Y = 0,4 · c = 2,0 mm ·
-dung sai 12,5 % — bộ thông số điển hình của hệ cấp khí LNG áp suất thấp.
+## Xuất PDF và Excel
+
+**Xuất PDF** dựng tờ tính toán A4 rồi gọi hộp thoại in của trình duyệt — chọn *Lưu thành PDF*.
+**Xuất Excel** chừa hai ô trống ở khung tên để chèn logo. Sau khi sửa số liệu phải bấm TÍNH lại
+thì mới xuất được.
 
 ---
 
@@ -130,9 +96,7 @@ dung sai 12,5 % — bộ thông số điển hình của hệ cấp khí LNG áp
 git clone https://github.com/brian261101/pipe-thickness-web.git
 ```
 
-rồi mở `index.html` bằng trình duyệt, kể cả khi không có mạng. Các file JS nạp bằng
-thẻ `<script>` thường (không phải ES module) chính là để mở trực tiếp từ `file://`
-cũng chạy.
+rồi mở `index.html` bằng trình duyệt, kể cả khi không có mạng.
 
 ---
 
@@ -140,14 +104,15 @@ cũng chạy.
 
 ```
 index.html
-css/app.css        giao diện + toàn bộ khối @media print của tờ PDF
-js/data.js         kích thước ống, lưu chất, bộ tiêu chuẩn, dung sai
-js/materials.js    thư viện S(T), giới hạn nhiệt độ, quy tắc sàng lọc
-js/calc.js         B31.3 / B31.1 / B31.8, nhánh thành dày, MAWP
-js/select.js       chạy cả dải NPS, chọn schedule nhẹ nhất còn đạt
+css/app.css        giao diện + khối @media print của tờ PDF
+js/data.js         kích thước ống, bộ tiêu chuẩn, bảng E, F, ren, dung sai
+js/materials.js    danh sách vật liệu để điền nhanh S / SMYS
+js/calc.js         B31.3 / B31.1 / B31.8, thành dày, MAWP, kiểm tra số liệu vào
+js/select.js       chạy dải NPS, chọn schedule, thay số, phân tích ảnh hưởng
 js/verify.js       bộ tự kiểm chứng
-js/report.js       báo cáo văn bản
-js/sheet.js        dựng tờ tính toán để in PDF
+js/report.js       báo cáo văn bản + bảng thông số dùng chung
+js/sheet.js        tờ tính toán để in PDF
+js/excel.js, xlsx.js   tờ tính toán Excel
 js/app.js          giao diện
 ```
 
@@ -157,17 +122,12 @@ Không framework, không bước build, không phụ thuộc gói nào.
 
 ## Giới hạn
 
-Chỉ tính chiều dày chịu **áp suất bên trong**. **Chưa xét**: áp suất ngoài và chân
-không; tải trọng bền vững và tải thỉnh thoảng (§302.3, §304.1.1); ứng suất do giãn nở
-nhiệt; mỏi và rung; các bộ phận đặc biệt (chỗ rẽ nhánh, co, côn giảm, mặt bích); và
-việc kiểm tra cấp áp suất của mặt bích theo B16.5 ở nhiệt độ thiết kế.
+Chỉ tính chiều dày ống thẳng chịu **áp suất bên trong**. **Chưa xét**: áp suất ngoài và chân
+không; tải trọng bền vững và tải thỉnh thoảng; ứng suất giãn nở; mỏi và rung; chỗ rẽ nhánh, co,
+côn giảm, mặt bích.
 
-Bảng kích thước ống là dữ liệu tham khảo — phải đối chiếu ASME B36.10M / B36.19M bản
-hiện hành. Ứng suất cho phép do người dùng nhập; công cụ không kiểm tra được trị số
-đó có đúng mác, dạng sản phẩm và nhiệt độ hay không.
-
-Việc chọn vật liệu theo lưu chất là bước **sàng lọc**, không thay thế việc tra tiêu
-chuẩn và spec dự án.
+Bảng kích thước ống và bảng hệ số là dữ liệu tham khảo — phải đối chiếu bản tiêu chuẩn hiện
+hành mà dự án áp dụng.
 
 ---
 

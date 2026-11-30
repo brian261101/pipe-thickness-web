@@ -1,17 +1,17 @@
-/* Tự kiểm chứng: chạy lại một bài toán mẫu ASME B31.3 và so với kết quả
-   tính tay, cộng thêm vài phép kiểm tra tính nhất quán của công thức.
+/* Tự kiểm chứng: so với kết quả tính tay và kiểm tra tính nhất quán công thức.
 
-   Bài toán mẫu: P = 1,0 MPa · S = 138 MPa · E = W = 1,0 · Y = 0,4 ·
-                 c = 2,0 mm · dung sai 12,5 %
-   Đây là bộ thông số điển hình của một hệ cấp khí LNG áp suất thấp. */
+   Bài toán mẫu B31.3: P = 1,0 MPa · S = 138 MPa · E = W = 1,0 · Y = 0,4 ·
+                       c = 2,0 mm · dung sai 12,5 % */
 (function (root) {
   'use strict';
   const C = root.PTW.calc;
   const D = root.PTW.data;
   const M = root.PTW.materials;
+  const SEL = root.PTW.select;
 
   const BASE = { codeKey: 'b31_3', P: 1.0, S: 138.0, E: 1.0, W: 1.0, Y: 0.4,
-                 c: 2.0, tol: 0.125, structMin: 0 };
+                 c: 2.0, tol: 0.125, tolType: 'pct', structMin: 0,
+                 endId: 'weld', groove: 0 };
 
   /* [NPS, t, tm, T'] tính tay theo pt (3a) */
   const REF = [
@@ -25,61 +25,130 @@
 
   function runVerification() {
     const rows = [];
-    const chk = (name, got, want, tol) => {
-      tol = tol === undefined ? 1e-3 : tol;
-      rows.push({ name, got, want, ok: Math.abs(got - want) <= tol });
-    };
+    const chk = (name, got, want, tol) => rows.push({ name, got, want,
+      ok: Math.abs(got - want) <= (tol === undefined ? 1e-3 : tol) });
+    const yes = (name, ok) => rows.push({ name, got: ok ? 1 : 0, want: 1, ok: ok });
+    const mk = o => Object.assign({}, BASE, o);
 
     for (const [nps, t, tm, Tp] of REF) {
-      const Do = D.OD[nps];
       const Tnom = D.wallOf(nps, 'STD/40') || D.wallOf(nps, 'STD');
-      const r = C.compute('b31_3', Object.assign({}, BASE, { D: Do, Tnom: Tnom }));
-      chk('NPS ' + nps + ' — t [mm]', r.t, t, 6e-4);
-      chk('NPS ' + nps + ' — tm = t + c [mm]', r.tm, tm, 6e-3);
-      chk('NPS ' + nps + " — T' = Tnom(1−12,5%) [mm]", r.Tprime, Tp, 6e-4);
+      const r = C.compute('b31_3', mk({ D: D.OD[nps], Tnom: Tnom }));
+      chk('B31.3 NPS ' + nps + ' — t [mm]', r.t, t, 6e-4);
+      chk('B31.3 NPS ' + nps + ' — tₘ = t + c [mm]', r.tm, tm, 6e-3);
+      chk('B31.3 NPS ' + nps + ' — T′ = T_nom(1 − 12,5 %) [mm]', r.Tprime, Tp, 6e-4);
     }
 
-    /* MAWP phải đảo ngược đúng phương trình: đặt Tnom sao cho vừa khít tm
-       thì Pmax phải bằng đúng P thiết kế. */
+    /* pt (3a) theo D và pt (3b) theo d phải cho cùng một t */
     {
-      const Do = D.OD['4'];
-      const r0 = C.compute('b31_3', Object.assign({}, BASE, { D: Do, Tnom: 0 }));
-      const Tfit = r0.tm / (1 - BASE.tol);        // đặt hàng vừa đủ
-      const r = C.compute('b31_3', Object.assign({}, BASE, { D: Do, Tnom: Tfit }));
-      chk('MAWP đảo ngược đúng phương trình [MPa]', r.Pmax, BASE.P, 1e-6);
-      chk('Chiều dày đặt hàng tối thiểu khớp [mm]', r0.tOrder, Tfit, 1e-9);
+      const o = mk({ D: 114.3, P: 8, S: 115, E: 0.85, W: 0.95, c: 1.5, Tnom: 0 });
+      const r = C.compute('b31_3', o);
+      const d2c = o.D - 2 * r.t;                   // = d + 2c
+      const t3b = o.P * d2c / (2 * (o.S * o.E * o.W - o.P * (1 - o.Y)));
+      chk('B31.3: pt (3a) khớp pt (3b) [mm]', r.t, t3b, 1e-9);
+      chk('B31.3: E, W nhân vào S — tính tay [mm]', r.t,
+          8 * 114.3 / (2 * (115 * 0.85 * 0.95 + 8 * 0.4)), 1e-12);
     }
 
-    /* Nhánh thành dày: t ≥ D/6 phải được phát hiện và giải lặp */
+    /* MAWP đảo ngược: đặt T_nom vừa khít tm thì Pmax phải bằng đúng P */
+    const invert = (name, code, o) => {
+      const r0 = C.compute(code, Object.assign({}, o, { Tnom: 0 }));
+      const r = C.compute(code, Object.assign({}, o, { Tnom: r0.tOrder }));
+      chk('MAWP đảo ngược — ' + name + ' [MPa]', r.Pmax, o.P, 1e-6);
+      yes('Đặt đúng chiều dày tối thiểu thì phải đạt — ' + name, r.pass);
+    };
+    invert('B31.3 thành mỏng', 'b31_3', mk({ D: 114.3 }));
+    invert('B31.3 thành dày', 'b31_3', mk({ D: 100, P: 90 }));
+    invert('B31.3 dung sai mm', 'b31_3', mk({ D: 114.3, tolType: 'mm', tol: 0.3 }));
+    invert('B31.1', 'b31_1', mk({ D: 114.3, P: 10, S: 118 }));
+    invert('B31.1 D/tₘ < 6', 'b31_1', mk({ D: 60.3, P: 60, S: 118 }));
+    invert('B31.8', 'b31_8', mk({ D: 508, P: 7, S: 359, F: 0.72, Tf: 1, tol: 0 }));
+
+    /* Thành dày t ≥ D/6: khớp Lamé, và t chịu áp không phụ thuộc c */
     {
-      const r = C.compute('b31_3', Object.assign({}, BASE,
-        { D: 100, P: 90, S: 138, c: 0, Tnom: 0 }));
-      rows.push({ name: 'Phát hiện nhánh thành dày t ≥ D/6',
-        got: r.thick ? 1 : 0, want: 1, ok: r.thick === true });
-      // với Y lặp, t phải thoả lại chính phương trình
-      const d = 100 - 2 * r.t;
-      const Yt = M.coefficientYThick(100, d, 0);
-      const back = 90 * 100 / (2 * (138 * 1 * 1 + 90 * Yt));
-      chk('Nghiệm lặp thành dày tự nhất quán [mm]', r.t, back, 1e-6);
+      const lame = 50 * (1 - Math.sqrt((138 - 90) / (138 + 90)));
+      const r0 = C.compute('b31_3', mk({ D: 100, P: 90, c: 0, Tnom: 0 }));
+      const r2 = C.compute('b31_3', mk({ D: 100, P: 90, c: 2, Tnom: 0 }));
+      yes('B31.3: phát hiện thành dày t ≥ D/6', r0.thick === true);
+      chk('B31.3 thành dày khớp Lamé, c = 0 [mm]', r0.t, lame, 1e-9);
+      chk('B31.3 thành dày khớp Lamé, c = 2 [mm]', r2.t, lame, 1e-9);
+      chk('B31.3 thành dày: Y = (d+2c)/(D+d+2c)', r2.Y,
+          ((100 - 2 * r2.tm) + 4) / (100 + (100 - 2 * r2.tm) + 4), 1e-9);
+      yes('B31.3: cảnh báo P/(S·E) > 0,385',
+          r0.warnings.some(w => w.text.indexOf('0,385') >= 0));
     }
 
-    /* Nội suy S theo nhiệt độ */
+    /* B31.1: y = d/(d+D) khi D/tm < 6, có W, tính tay */
     {
-      const mat = { S: [[38, 138], [200, 120]] };
-      chk('Nội suy S tại 119 °C [MPa]',
-          M.allowableStress(mat, 119).S, 138 + (120 - 138) * (119 - 38) / (200 - 38), 1e-9);
-      chk('S dưới điểm thấp nhất giữ nguyên [MPa]',
-          M.allowableStress(mat, -162).S, 138, 1e-12);
+      const r = C.compute('b31_1', mk({ D: 60.3, P: 60, S: 118, c: 1, Tnom: 0 }));
+      const d = 60.3 - 2 * r.tm;
+      chk('B31.1: y = d/(d+D) khi D/tₘ < 6', r.Y, d / (d + 60.3), 1e-9);
+      chk('B31.1: nghiệm tự nhất quán [mm]', r.tm,
+          60 * 60.3 / (2 * (118 + 60 * r.Y)) + 1, 1e-9);
+      const w = C.compute('b31_1', mk({ D: 114.3, P: 5, S: 118, W: 0.9, c: 0, Tnom: 0 }));
+      chk('B31.1: W có mặt trong phương trình [mm]', w.t,
+          5 * 114.3 / (2 * (118 * 0.9 + 5 * 0.4)), 1e-12);
     }
 
-    /* Thiếu S phải báo lỗi chứ không âm thầm ra số */
+    /* B31.8 tính tay */
     {
+      const o = mk({ D: 508, P: 7, S: 359, F: 0.72, Tf: 1, c: 0, tol: 0, Tnom: 0 });
+      const r = C.compute('b31_8', o);
+      chk('B31.8 — t [mm]', r.t, 6.8787, 1e-3);
+      chk('B31.8: không trừ dung sai thì đặt hàng = t [mm]', r.tOrder, r.t, 1e-12);
+    }
+
+    /* Chiều dày cộng thêm và dung sai */
+    chk('Ren NPT 1/2 — h [mm]', D.threadDepth('1/2'), 1.451, 1e-3);
+    chk('Ren NPT 2 — h [mm]', D.threadDepth('2'), 1.767, 1e-3);
+    chk('Ren NPT 2-1/2 — h [mm]', D.threadDepth('2-1/2'), 2.540, 1e-3);
+    {
+      const r = SEL.runRange(mk({ endId: 'npt', c: 1 }), ['2'])[0];
+      chk('c = ăn mòn + ren [mm]', r.tm - r.t, 1 + 0.8 * 25.4 / 11.5, 1e-9);
+      const g = SEL.runRange(mk({ endId: 'groove', groove: 1.6, c: 0 }), ['4'])[0];
+      chk('Rãnh cộng 0,5 mm dung sai [mm]', g.tm - g.t, 2.1, 1e-9);
+      const m = C.compute('b31_3', mk({ D: 114.3, tolType: 'mm', tol: 0.3, Tnom: 0 }));
+      chk('Dung sai mm: đặt hàng = tₘ + 0,3 [mm]', m.tOrder, m.tm + 0.3, 1e-12);
+    }
+
+    /* Chọn schedule nhẹ nhất theo chiều dày, không theo tên */
+    {
+      const a = SEL.runRange(mk({ P: 6, c: 0 }), ['18'])[0];
+      chk('NPS 18 cần ' + a.tOrder.toFixed(2) + ' mm → chọn [mm]', a.chosen.Tnom, 12.70, 1e-9);
+      const b = SEL.runRange(mk({ P: 22.8, c: 0 }), ['8'])[0];
+      chk('NPS 8 cần ' + b.tOrder.toFixed(2) + ' mm → chọn [mm]', b.chosen.Tnom, 22.23, 1e-9);
+      const s = SEL.runRange(mk({ c: 0, structMin: 5 }), ['4'])[0];
+      chk('Chiều dày tối thiểu kết cấu 5 mm, NPS 4 → chọn [mm]', s.chosen.Tnom, 6.02, 1e-9);
+    }
+
+    /* Chiều tác động: mỗi thông số đổi 10 % theo hướng bất lợi phải làm ống dày lên */
+    for (const [code, o] of [['b31_3', {}], ['b31_1', { S: 118 }],
+                             ['b31_8', { S: 359, F: 0.72, Tf: 1 }]]) {
+      const it = SEL.sensitivity(mk(Object.assign({ codeKey: code, P: 5, endId: 'npt' }, o)),
+                                 '6').items;
+      yes('Chiều tác động đúng dấu — ' + code, it.every(x => x.dOrder > 0));
+    }
+
+    /* S không được dùng lẫn giữa các bộ tiêu chuẩn */
+    yes('S của B31.3 không tự điền cho B31.1', M.preset('b31_1', 'a106b') === null);
+
+    /* Số liệu sai phải báo lỗi, không tính bừa */
+    const rejects = (name, code, o) => {
       let threw = false;
-      try { C.compute('b31_3', Object.assign({}, BASE, { D: 100, S: 0, Tnom: 5 })); }
+      try { C.compute(code, mk(Object.assign({ D: 114.3, Tnom: 0 }, o))); }
       catch (e) { threw = true; }
-      rows.push({ name: 'Thiếu S thì báo lỗi, không tính bừa',
-        got: threw ? 1 : 0, want: 1, ok: threw });
-    }
+      yes('Từ chối ' + name, threw);
+    };
+    rejects('thiếu S', 'b31_3', { S: NaN });
+    rejects('P = 0', 'b31_3', { P: 0 });
+    rejects('E = 0', 'b31_3', { E: 0 });
+    rejects('E > 1', 'b31_3', { E: 1.2 });
+    rejects('W > 1', 'b31_3', { W: 1.1 });
+    rejects('Y để trống', 'b31_3', { Y: NaN });
+    rejects('c âm', 'b31_3', { c: -1 });
+    rejects('dung sai âm', 'b31_3', { tol: -0.2 });
+    rejects('P ≥ S·E·W', 'b31_3', { P: 200 });
+    rejects('thiếu S (B31.1)', 'b31_1', { S: NaN });
+    rejects('F > 0,8 (B31.8)', 'b31_8', { S: 359, F: 0.9, Tf: 1 });
 
     return rows;
   }

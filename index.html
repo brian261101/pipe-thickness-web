@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tính chiều dày thành ống &amp; chọn ống — ASME B31.3 / B31.1 / B31.8</title>
-<meta name="description" content="Công cụ web tính chiều dày thành ống theo ASME B31.3, B31.1, B31.8 và sàng lọc vật liệu ống theo lưu chất và nhiệt độ. Chạy hoàn toàn trong trình duyệt.">
+<title>Tính chiều dày thành ống — ASME B31.3 / B31.1 / B31.8</title>
+<meta name="description" content="Công cụ web tính chiều dày thành ống theo ASME B31.3, B31.1, B31.8: công thức, các hệ số S, E, W, Y, F, T, dư ăn mòn, ren, dung sai chế tạo. Chạy hoàn toàn trong trình duyệt.">
 <meta name="theme-color" content="#0a0f1c">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0f1c'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%234fb3d9' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5.5' fill='none' stroke='%23f5a524' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body>
 
@@ -20,11 +20,10 @@
       <circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
       <circle cx="16" cy="16" r="5.5" fill="none" stroke="#4fb3d9" stroke-width="2"/>
     </svg>
-    <div>Chiều dày thành ống<small>ASME B31.3 / B31.1 / B31.8 · chọn ống theo lưu chất</small></div>
+    <div>Chiều dày thành ống<small>ASME B31.3 / B31.1 / B31.8 · công thức và hệ số</small></div>
   </div>
   <div class="spacer"></div>
   <button id="btn-verify" class="ghost">Tự kiểm chứng</button>
-  <button id="btn-export" class="ghost">Xuất thư viện</button>
   <button id="btn-xlsx" class="ghost">Xuất Excel</button>
   <button id="btn-pdf" class="ghost">Xuất PDF</button>
   <button id="btn-report" class="ghost">Tải báo cáo</button>
@@ -33,108 +32,93 @@
 
 <div class="wrap one">
   <div class="tabs" id="tabs">
-    <button data-p="p1" class="on">1· Điều kiện thiết kế</button>
-    <button data-p="p2">2· Lưu chất &amp; vật liệu</button>
-    <button data-p="p3">3· Kết quả</button>
-    <button data-p="p4">4· Thư viện ứng suất S</button>
-    <button data-p="p5">5· Báo cáo</button>
+    <button data-p="p1" class="on">1· Công thức &amp; hệ số</button>
+    <button data-p="p2">2· Kết quả</button>
+    <button data-p="p3">3· Thông số ảnh hưởng</button>
+    <button data-p="p4">4· Báo cáo</button>
   </div>
 
   <!-- ---- 1 ---- -->
   <section class="pane on" id="p1">
     <div class="card" id="card-code">
-      <h3>Bước 1 — Chọn bộ tiêu chuẩn thiết kế</h3>
-      <p class="note">Phải chọn trước khi tính. Mỗi bộ tiêu chuẩn dùng phương trình
-        khác nhau và đòi hỏi bộ hệ số khác nhau — B31.3 dùng ứng suất cho phép S của
-        Bảng A-1, còn B31.8 dùng SMYS cùng hệ số Class Location.</p>
+      <h3>Bước 1 — Bộ tiêu chuẩn và công thức</h3>
       <select id="code"></select>
       <div class="eqbox" id="eqbox"></div>
     </div>
 
     <div class="card">
-      <h3>Bước 2 — Điều kiện thiết kế</h3>
+      <h3>Bước 2 — Áp suất P và ứng suất S</h3>
       <div class="grid">
-        <div><label class="f">Áp suất thiết kế P [MPa]</label><input id="P" value="1.0"></div>
-        <div><label class="f">Nhiệt độ thiết kế T [°C]</label><input id="T" value="-162"></div>
-        <div><label class="f">Dư ăn mòn / ren c [mm]</label><input id="c" value="2.0"></div>
-        <div><label class="f">Dung sai chế tạo</label><select id="tolsel"></select></div>
-        <div><label class="f">Dung sai [%]</label><input id="tol" value="12.5"></div>
-        <div><label class="f">Chiều dày tối thiểu kết cấu [mm]</label><input id="structmin" value="0"></div>
+        <div><label class="f" for="P">P — áp suất thiết kế [MPa]</label><input id="P" value="1.0" inputmode="decimal"></div>
+        <div><label class="f" for="mat">Vật liệu</label><select id="mat"></select></div>
+        <div><label class="f" for="S" id="lbl-S">S [MPa]</label><input id="S" inputmode="decimal"></div>
+        <div><label class="f" for="Ssrc">Nguồn của S</label><input id="Ssrc"></div>
       </div>
-      <p class="note">c gồm dư ăn mòn, chiều sâu ren và rãnh — ASME B31.3 §304.1.1 (a),
-        §302.4. Chiều dày tối thiểu kết cấu là yêu cầu riêng của dự án (nếu có), để 0 nếu không dùng.</p>
+      <p class="note" id="snote"></p>
     </div>
 
     <div class="card">
-      <h3>Bước 3 — Hệ số</h3>
+      <h3>Bước 3 — Hệ số trong công thức</h3>
       <div class="grid">
-        <div><label class="f">E — hệ số chất lượng mối nối</label><input id="E" value="1.0"></div>
-        <div><label class="f">W — hệ số giảm bền mối hàn</label><input id="W" value="1.0"></div>
-        <div><label class="f">Y — hệ số vật liệu</label><input id="Y" value="0.4"></div>
-        <div id="wrap-F" style="display:none"><label class="f">F — hệ số Class Location</label><select id="F"></select></div>
-        <div id="wrap-Tf" style="display:none"><label class="f">T — hệ số giảm nhiệt độ</label><input id="Tf" value="1.0"></div>
+        <div class="wide"><label class="f" for="joint">Kiểu ống / mối hàn dọc</label><select id="joint"></select></div>
+        <div><label class="f" for="E">E — hệ số mối hàn dọc</label><input id="E" inputmode="decimal"></div>
+        <div id="wrap-W"><label class="f" for="W">W — hệ số giảm bền mối hàn</label><input id="W" value="1.0" inputmode="decimal"></div>
+        <div id="wrap-Y"><label class="f" for="Y">Y — hệ số vật liệu</label><input id="Y" value="0.4" inputmode="decimal"></div>
+        <div id="wrap-F"><label class="f" for="F">F — hệ số thiết kế</label><select id="F"></select></div>
+        <div id="wrap-Tf"><label class="f" for="Tf">T — hệ số giảm bền</label><input id="Tf" value="1.0" inputmode="decimal"></div>
       </div>
-      <p class="note" id="ynote"></p>
-      <p class="note">E lấy theo B31.3 Bảng A-1A / A-1B (ống đúc E = 1,0; ống hàn thấp hơn).
-        W theo Bảng 302.3.5, bằng 1,0 dưới 427 °C.</p>
+      <p class="note" id="fnote"></p>
     </div>
 
     <div class="card">
-      <h3>Khung tên hồ sơ (in ra PDF)</h3>
+      <h3>Bước 4 — Chiều dày cộng thêm và dung sai</h3>
       <div class="grid">
-        <div><label class="f">Công trình</label><input id="m-project" value="HỆ THỐNG CẤP KHÍ LNG"></div>
-        <div><label class="f">Hạng mục</label><input id="m-item" value="Đường ống công nghệ"></div>
-        <div><label class="f">Số tài liệu</label><input id="m-docno" value="CAL-001"></div>
-        <div><label class="f">Rev</label><input id="m-rev" value="0"></div>
-        <div><label class="f">Ngày</label><input id="m-date" value=""></div>
-        <div><label class="f">Người lập</label><input id="m-by" value=""></div>
-        <div><label class="f">Kiểm tra</label><input id="m-checked" value=""></div>
-        <div><label class="f">Phê duyệt</label><input id="m-approved" value=""></div>
+        <div><label class="f" for="c">Dư ăn mòn / mài mòn [mm]</label><input id="c" value="2.0" inputmode="decimal"></div>
+        <div><label class="f" for="end">Kiểu đầu nối</label><select id="end"></select></div>
+        <div id="wrap-groove"><label class="f" for="groove">Chiều sâu rãnh [mm]</label><input id="groove" value="0" inputmode="decimal"></div>
+        <div><label class="f" for="tolsel">Dung sai chế tạo (âm)</label><select id="tolsel"></select></div>
+        <div><label class="f" for="tol" id="lbl-tol">Dung sai [%]</label><input id="tol" value="12.5" inputmode="decimal"></div>
+        <div><label class="f" for="structmin">Chiều dày tối thiểu kết cấu [mm]</label><input id="structmin" value="0" inputmode="decimal"></div>
       </div>
-      <p class="note">Các ô này xuất hiện trên bản PDF và bản Excel. Bản Excel chừa sẵn hai ô trống có viền ở hai đầu khung tên để bạn tự chèn logo công ty (Insert &gt; Pictures).</p>
+      <p class="note">c = dư ăn mòn + chiều sâu ren / rãnh. Chiều dày tối thiểu kết cấu là yêu cầu
+        riêng của dự án, để 0 nếu không dùng.</p>
     </div>
 
     <div class="card">
-      <h3>Bước 4 — Dải kích cỡ cần tính</h3>
+      <h3>Bước 5 — Kích cỡ ống</h3>
       <div class="grid">
-        <div><label class="f">Từ NPS</label><select id="npsFrom"></select></div>
-        <div><label class="f">Đến NPS</label><select id="npsTo"></select></div>
-        <div><label class="f">Schedule</label>
-          <select id="schedmode">
-            <option value="">Tự chọn nhẹ nhất còn đạt</option>
-          </select></div>
+        <div><label class="f" for="npsFrom">Từ NPS</label><select id="npsFrom"></select></div>
+        <div><label class="f" for="npsTo">Đến NPS</label><select id="npsTo"></select></div>
+        <div><label class="f" for="schedmode">Schedule</label><select id="schedmode"></select></div>
       </div>
+    </div>
+
+    <div class="card">
+      <h3>Thay số vào công thức</h3>
+      <div class="grid">
+        <div><label class="f" for="npsLive">NPS</label><select id="npsLive"></select></div>
+      </div>
+      <div class="eqbox" id="live"></div>
+    </div>
+
+    <div class="card">
+      <h3>Khung tên hồ sơ (PDF / Excel)</h3>
+      <div class="grid">
+        <div><label class="f" for="m-project">Công trình</label><input id="m-project" value="HỆ THỐNG CẤP KHÍ LNG"></div>
+        <div><label class="f" for="m-item">Hạng mục</label><input id="m-item" value="Đường ống công nghệ"></div>
+        <div><label class="f" for="m-docno">Số tài liệu</label><input id="m-docno" value="CAL-001"></div>
+        <div><label class="f" for="m-rev">Rev</label><input id="m-rev" value="0"></div>
+        <div><label class="f" for="m-date">Ngày</label><input id="m-date" value=""></div>
+        <div><label class="f" for="m-by">Người lập</label><input id="m-by" value=""></div>
+        <div><label class="f" for="m-checked">Kiểm tra</label><input id="m-checked" value=""></div>
+        <div><label class="f" for="m-approved">Phê duyệt</label><input id="m-approved" value=""></div>
+      </div>
+      <p class="note">Bản Excel chừa hai ô trống ở hai đầu khung tên để chèn logo (Insert &gt; Pictures).</p>
     </div>
   </section>
 
   <!-- ---- 2 ---- -->
   <section class="pane" id="p2">
-    <div class="card">
-      <h3>Lưu chất</h3>
-      <div class="grid">
-        <div style="grid-column:1/-1"><label class="f">Loại lưu chất</label><select id="fluid"></select></div>
-      </div>
-      <p class="note" id="fluid-note"></p>
-      <button id="btn-usetemp" class="tiny ghost" style="margin-top:8px">Dùng nhiệt độ điển hình của lưu chất này</button>
-    </div>
-
-    <div class="card">
-      <h3>Vật liệu ống</h3>
-      <select id="mat"></select>
-      <p class="srcline" id="mat-src"></p>
-      <div class="kpi" id="mat-kpi"></div>
-    </div>
-
-    <div class="card">
-      <h3>Sàng lọc vật liệu theo lưu chất và nhiệt độ</h3>
-      <p class="note">Xếp theo mức phù hợp ở nhiệt độ thiết kế hiện tại. Đây là bước
-        SÀNG LỌC — quyết định cuối cùng phải tra tiêu chuẩn và spec dự án.</p>
-      <div id="screen"></div>
-    </div>
-  </section>
-
-  <!-- ---- 3 ---- -->
-  <section class="pane" id="p3">
     <div class="card">
       <div class="verdict" id="verdict">Chưa tính.</div>
       <div class="sub" id="verdict-sub"></div>
@@ -145,9 +129,9 @@
       <div class="scrollx">
         <table class="rtbl" id="res">
           <thead><tr>
-            <th>NPS</th><th>DN</th><th>D₀ [mm]</th><th>t [mm]</th><th>tₘ=t+c [mm]</th>
+            <th>NPS</th><th>DN</th><th>D [mm]</th><th>t [mm]</th><th>c [mm]</th><th>tₘ [mm]</th>
             <th>Đặt hàng ≥</th><th>Schedule</th><th>T_nom</th><th>T′</th>
-            <th>Dư [mm]</th><th>MAWP [MPa]</th><th>Kết quả</th><th>t&lt;D₀/6</th>
+            <th>Dư [mm]</th><th>MAWP [MPa]</th><th>Kết quả</th><th id="th-thick">t&lt;D/6</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -159,25 +143,38 @@
     </div>
   </section>
 
-  <!-- ---- 4 ---- -->
-  <section class="pane" id="p4">
-    <div class="banner" id="libbanner"></div>
+  <!-- ---- 3 ---- -->
+  <section class="pane" id="p3">
     <div class="card">
-      <h3>Thư viện ứng suất cho phép</h3>
-      <p class="note">Mỗi vật liệu có một danh sách điểm <code>nhiệt độ : S</code>.
-        Công cụ nội suy tuyến tính giữa các điểm và <b>từ chối tính</b> nếu chưa có S.
-        Nhập một lần rồi bấm <em>Xuất thư viện</em> để dùng chung trong công ty.</p>
-      <div id="lib"></div>
-      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-        <button id="btn-import" class="ghost">Nhập thư viện từ JSON…</button>
-        <input type="file" id="file-import" accept=".json" style="display:none">
-        <button id="btn-reset" class="ghost">Khôi phục mặc định</button>
+      <h3>Chiều dày phải đặt hàng gồm những gì</h3>
+      <div class="scrollx">
+        <table class="rtbl" id="parts">
+          <thead><tr>
+            <th>NPS</th><th>Áp suất t</th><th>Dư ăn mòn</th><th>Ren / rãnh</th>
+            <th>Dung sai</th><th>Đặt hàng ≥</th><th>Quyết định bởi</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Mỗi thông số đổi 10 % thì chiều dày đổi bao nhiêu</h3>
+      <div class="grid">
+        <div><label class="f" for="npsSens">NPS</label><select id="npsSens"></select></div>
+      </div>
+      <p class="note">Đổi từng thông số 10 % theo hướng làm ống dày lên, các thông số khác giữ
+        nguyên. Cột cuối là mức tăng của chiều dày phải đặt hàng.</p>
+      <div class="scrollx">
+        <table class="rtbl" id="sens">
+          <thead><tr><th>Thông số</th><th>Trị số</th><th>Đổi</th><th>Tăng [mm]</th><th>Tăng [%]</th><th class="barcol"></th></tr></thead>
+          <tbody></tbody>
+        </table>
       </div>
     </div>
   </section>
 
-  <!-- ---- 5 ---- -->
-  <section class="pane" id="p5">
+  <!-- ---- 4 ---- -->
+  <section class="pane" id="p4">
     <div class="card">
       <h3>Báo cáo tính toán</h3>
       <pre class="report" id="report">Bấm TÍNH để tạo báo cáo.</pre>
@@ -186,11 +183,10 @@
 </div>
 
 <footer>
-  Công cụ <strong>sàng lọc và định cỡ sơ bộ</strong>. Chỉ tính chiều dày chịu áp suất
-  bên trong — chưa xét áp suất ngoài/chân không, tải trọng bền vững và tải thỉnh thoảng
-  (§302.3, §304.1.1), ứng suất do giãn nở nhiệt, mỏi, và các bộ phận đặc biệt (chỗ rẽ
-  nhánh, co, giảm). Ứng suất cho phép S do người dùng nhập từ ASME B31.3 Bảng A-1.
-  Hồ sơ phát hành phải được kỹ sư có thẩm quyền kiểm tra độc lập.
+  Công cụ <strong>định cỡ sơ bộ</strong>. Chỉ tính chiều dày ống thẳng chịu áp suất bên trong —
+  chưa xét áp suất ngoài/chân không, tải trọng bền vững và tải thỉnh thoảng, ứng suất giãn nở,
+  mỏi, và các bộ phận như chỗ rẽ nhánh, co, côn giảm. S, E, W, Y, F, T do người dùng chọn và phải
+  đối chiếu bản tiêu chuẩn của dự án. Hồ sơ phát hành phải được kỹ sư có thẩm quyền kiểm tra độc lập.
   Toàn bộ tính toán chạy trong trình duyệt — không có dữ liệu nào được gửi đi.
 </footer>
 
@@ -204,15 +200,15 @@
 </dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/data.js"></script>
-<script src="js/materials.js"></script>
-<script src="js/calc.js"></script>
-<script src="js/select.js"></script>
-<script src="js/verify.js"></script>
-<script src="js/report.js"></script>
-<script src="js/sheet.js"></script>
-<script src="js/xlsx.js"></script>
-<script src="js/excel.js"></script>
-<script src="js/app.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/materials.js?v=2"></script>
+<script src="js/calc.js?v=2"></script>
+<script src="js/select.js?v=2"></script>
+<script src="js/verify.js?v=2"></script>
+<script src="js/report.js?v=2"></script>
+<script src="js/sheet.js?v=2"></script>
+<script src="js/xlsx.js?v=2"></script>
+<script src="js/excel.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

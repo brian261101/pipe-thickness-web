@@ -224,28 +224,16 @@ td.pass { color: var(--weld); font-weight: 600; }
 td.fail { color: var(--bad); font-weight: 600; }
 tr.picked td { background: color-mix(in srgb, var(--weld) 8%, transparent); }
 
-.mat { border: 1px solid var(--line); border-radius: 8px; padding: 10px;
-  margin-bottom: 8px; background: var(--panel2); }
-.mat .h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.mat .h b { font-size: 14px; }
-.mat .kind { font-size: 11.5px; color: var(--fg3); }
-.mat .issue { font-size: 12.5px; margin-top: 5px; padding-left: 14px; position: relative; }
-.mat .issue::before { content: '▸'; position: absolute; left: 0; }
-.mat .issue.bad { color: var(--bad); }
-.mat .issue.warn { color: var(--flame); }
-.mat .issue.info { color: var(--fg2); }
-.mat .basis { color: var(--fg3); font-size: 11px; }
-
-.srcline { font-size: 11.5px; color: var(--flame); margin-top: 4px; }
-.srcline.none { color: var(--bad); }
-
-.banner { border: 1px solid color-mix(in srgb, var(--flame) 45%, var(--line));
-  background: color-mix(in srgb, var(--flame) 7%, transparent);
-  border-radius: var(--r); padding: 11px 13px; margin-bottom: 12px; font-size: 13px; }
-.banner b { color: var(--flame); }
-
 /* ======================= TỜ TÍNH TOÁN ĐỂ IN ======================= */
 #sheet { display: none; }
+
+.grid .wide { grid-column: span 2; }
+@media (max-width: 420px) { .grid .wide { grid-column: auto; } }
+input[readonly] { color: var(--fg3); border-style: dashed; }
+#live { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; }
+#live.err { color: var(--bad); }
+.rtbl th.barcol { width: 30%; min-width: 120px; }
+.bar { height: 9px; border-radius: 5px; background: var(--flame); min-width: 2px; }
 
 @media print {
   @page { size: A4 portrait; margin: 12mm 10mm 14mm 10mm; }
@@ -293,7 +281,7 @@ tr.picked td { background: color-mix(in srgb, var(--weld) 8%, transparent); }
   .sh-par td { padding: 1.5pt 3pt; vertical-align: top; }
   .sh-par .sym { width: 28pt; font-weight: 700; }
   .sh-par .dsc { }
-  .sh-par .dsc.sub { font-size: 8pt; font-style: italic; padding-left: 0; }
+  .sh-par .dsc.sub { font-size: 8pt; font-style: italic; padding-left: 0; color: #333; }
   .sh-par .val { width: 62pt; text-align: right; font-weight: 700; }
   .sh-par .unt { width: 34pt; padding-left: 5pt; }
 

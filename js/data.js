@@ -1,19 +1,15 @@
-/* Dữ liệu tra cứu: kích thước ống, lưu chất, tiêu chuẩn.
+/* Dữ liệu tra cứu: kích thước ống, bộ tiêu chuẩn và các HỆ SỐ đi vào công thức
+   chiều dày (E theo kiểu mối hàn dọc, F, chiều sâu ren, dung sai chế tạo).
 
-   CẢNH BÁO: bảng kích thước dưới đây là DỮ LIỆU THAM KHẢO để điền nhanh.
-   Phải đối chiếu ASME B36.10M (thép carbon) / B36.19M (thép không gỉ) bản
-   hiện hành trước khi phát hành. Mọi chiều dày trong bảng kết quả đều sửa
-   tay được.
-
-   Ứng suất cho phép S KHÔNG có sẵn trong công cụ này — xem js/materials.js
-   để biết lý do. */
+   CẢNH BÁO: các bảng dưới đây là DỮ LIỆU THAM KHẢO để điền nhanh, phải đối
+   chiếu bản tiêu chuẩn mà dự án áp dụng. Mọi hệ số đều sửa tay được.
+   Ứng suất S không có sẵn — xem js/materials.js. */
 (function (root) {
   'use strict';
 
   const DISCLAIMER =
     'Bảng kích thước chỉ để điền nhanh — phải đối chiếu ASME B36.10M / B36.19M ' +
-    'bản hiện hành. Ứng suất cho phép S phải lấy từ ASME B31.3 Bảng A-1 tại ' +
-    'nhiệt độ thiết kế.';
+    'bản hiện hành. S, E, W, Y phải đối chiếu bản tiêu chuẩn dự án áp dụng.';
 
   /* Đường kính ngoài [mm] — chung cho B36.10M và B36.19M */
   const OD = {
@@ -56,13 +52,16 @@
     '24':    { '10S': 6.35, 'STD': 9.53, '40': 17.48, 'XS': 12.70, '80': 30.96, '160': 59.54 }
   };
 
-  /* Thứ tự tăng dần để chọn schedule nhẹ nhất còn đạt */
+  /* Danh sách tên schedule (thứ tự hiển thị) */
   const SCHED_ORDER = ['5S', '10S', 'STD', 'STD/40', '40', 'XS', 'XS/80', '80',
                        '160', 'XXS'];
 
+  /* Xếp theo CHIỀU DÀY, không theo tên: XXS mỏng hơn 160 ở NPS 8, và XS mỏng
+     hơn Sch 40 từ NPS 18 trở lên, nên xếp theo tên sẽ chọn nhầm ống nặng hơn. */
   function schedulesFor(nps) {
     const av = WALL[nps] || {};
-    return SCHED_ORDER.filter(s => av[s] !== undefined);
+    return SCHED_ORDER.filter(s => av[s] !== undefined)
+      .sort((a, b) => av[a] - av[b]);
   }
   function wallOf(nps, sched) {
     return (WALL[nps] || {})[sched];
@@ -74,38 +73,110 @@
                     '3-1/2', '4', '5', '6', '8', '10', '12', '14', '16', '18',
                     '20', '24'];
 
-  /* Dung sai chế tạo — quyết định T' = Tnom × (1 − tol) */
-  const MILL_TOLERANCE = {
-    'Ống đúc (SMLS) — 12,5%': 0.125,
-    'Ống hàn (welded) — 12,5%': 0.125,
-    'Ống hàn, dung sai theo bảng — 0%': 0.0,
-    'Tự nhập': null
+  /* Dung sai chế tạo (phần mỏng đi cho phép).
+     pct: T′ = T_nom·(1 − tol);  mm: T′ = T_nom − tol */
+  const TOLERANCES = [
+    { id: 'pct125', type: 'pct', v: 12.5,
+      label: '12,5 % — A106, A53, A312, A333, A335 (đúc / hàn)' },
+    { id: 'mm03', type: 'mm', v: 0.3,
+      label: '0,3 mm — ống hàn từ thép tấm (A358, A671, A672, A691)' },
+    { id: 'zero', type: 'pct', v: 0,
+      label: '0 — không trừ (B31.8, hoặc đặt ống theo T_min)' },
+    { id: 'pct', type: 'pct', v: null, label: 'Tự nhập theo %' },
+    { id: 'mm', type: 'mm', v: null, label: 'Tự nhập theo mm' }
+  ];
+
+  /* Kiểu đầu nối → phần chiều dày mất đi do ren / rãnh, cộng vào c.
+     Ren NPT: h = 0,8·p theo ASME B1.20.1 (14 / 11,5 / 8 ren/inch).
+     Rãnh gia công không ghi dung sai: cộng thêm 0,5 mm — B31.3 §304.1.1. */
+  const ENDS = [
+    { id: 'weld', label: 'Hàn (BW / SW) — không mất chiều dày' },
+    { id: 'npt', label: 'Ren NPT (ASME B1.20.1)' },
+    { id: 'groove', label: 'Rãnh / tiện — nhập chiều sâu, cộng 0,5 mm dung sai' }
+  ];
+  function threadTPI(nps) {
+    if (nps === '1/2' || nps === '3/4') return 14;
+    if (['1', '1-1/4', '1-1/2', '2'].indexOf(nps) >= 0) return 11.5;
+    return 8;
+  }
+  const threadDepth = nps => 0.8 * 25.4 / threadTPI(nps);
+  function endDepth(endId, nps, groove) {
+    if (endId === 'npt') return threadDepth(nps);
+    if (endId === 'groove') return groove + 0.5;
+    return 0;
+  }
+
+  /* Hệ số E theo kiểu mối hàn dọc — MỖI BỘ TIÊU CHUẨN MỘT BẢNG.
+     welded: ống có mối hàn dọc/xoắn, khi đó W mới có ý nghĩa. */
+  const JOINTS = {
+    b31_3: [
+      { id: 'smls', E: 1.00, welded: false, label: 'Ống đúc (SMLS) — E = 1,00' },
+      { id: 'erw', E: 0.85, welded: true, label: 'Hàn điện trở (ERW) — E = 0,85' },
+      { id: 'efw1', E: 0.80, welded: true, label: 'EFW một phía, không RT — E = 0,80' },
+      { id: 'efw2', E: 0.85, welded: true, label: 'EFW hai phía, không RT — E = 0,85' },
+      { id: 'efw_spot', E: 0.90, welded: true, label: 'EFW, RT điểm — E = 0,90' },
+      { id: 'efw_full', E: 1.00, welded: true, label: 'EFW, RT 100 % — E = 1,00' },
+      { id: 'saw5l', E: 0.95, welded: true, label: 'API 5L hàn SAW (thẳng / xoắn) — E = 0,95' },
+      { id: 'fbw', E: 0.60, welded: true, label: 'Hàn lò (furnace butt) — E = 0,60' },
+      { id: 'custom', E: null, welded: true, label: 'Tự nhập E' }
+    ],
+    b31_1: [
+      { id: 'smls', E: 1.00, welded: false, label: 'Ống đúc (SMLS) — E = 1,00' },
+      { id: 'erw', E: 0.85, welded: true, label: 'Hàn điện trở (ERW) — E = 0,85' },
+      { id: 'efw1', E: 0.80, welded: true, label: 'EFW một phía, có que hàn — E = 0,80' },
+      { id: 'efw1n', E: 0.85, welded: true, label: 'EFW một phía, không que hàn — E = 0,85' },
+      { id: 'efw2', E: 0.90, welded: true, label: 'EFW hai phía — E = 0,90' },
+      { id: 'saw5l', E: 0.90, welded: true, label: 'API 5L hàn SAW — E = 0,90' },
+      { id: 'efw_full', E: 1.00, welded: true, label: 'EFW / SAW, RT hoặc UT 100 % — E = 1,00' },
+      { id: 'fbw', E: 0.60, welded: true, label: 'Hàn lò (furnace butt) — E = 0,60' },
+      { id: 'custom', E: null, welded: true, label: 'Tự nhập E' }
+    ],
+    b31_8: [
+      { id: 'smls', E: 1.00, welded: false, label: 'Ống đúc (SMLS) — E = 1,00' },
+      { id: 'erw', E: 1.00, welded: true, label: 'Hàn điện trở (ERW), A53 / API 5L — E = 1,00' },
+      { id: 'saw5l', E: 1.00, welded: true, label: 'API 5L hàn SAW — E = 1,00' },
+      { id: 'efw1', E: 0.80, welded: true, label: 'Hàn hồ quang A134 / A139 — E = 0,80' },
+      { id: 'fbw', E: 0.60, welded: true, label: 'Hàn lò (furnace butt) — E = 0,60' },
+      { id: 'custom', E: null, welded: true, label: 'Tự nhập E' }
+    ]
+  };
+  const E_REF = {
+    b31_3: 'B31.3 Bảng 302.3.4 / A-1B', b31_1: 'B31.1 Bảng 102.4.3',
+    b31_8: 'B31.8 Bảng 841.1.7-1'
   };
 
-  /* Bộ tiêu chuẩn tính chiều dày */
+  /* Bộ tiêu chuẩn tính chiều dày. uses: hệ số nào có mặt trong phương trình */
   const CODES = {
     'ASME B31.3 — Process Piping': {
-      key: 'b31_3',
-      eq: 't = P·D / (2·(S·E·W + P·Y))',
-      ref: '§304.1.2 (a), pt (3a); t_m = t + c theo §304.1.1 (a)',
-      note: 'Bộ tiêu chuẩn phổ biến nhất cho đường ống công nghệ, nhà máy LNG.'
+      key: 'b31_3', uses: ['S', 'E', 'W', 'Y'],
+      eq: 't = P·D / [2·(S·E·W + P·Y)] ;  tₘ = t + c',
+      ref: '§304.1.2 (a), pt (3a); §304.1.1 (a)',
+      note: 'S: ứng suất cho phép Bảng A-1.',
+      sLabel: 'S — ứng suất cho phép [MPa]',
+      sRef: 'ASME B31.3 Bảng A-1'
     },
     'ASME B31.1 — Power Piping': {
-      key: 'b31_1',
-      eq: 't_m = P·D / (2·(S·E + P·y)) + A',
-      ref: '§104.1.2, pt (3)',
-      note: 'Đường ống hơi, nhà máy điện. Hệ số y tương đương Y của B31.3.'
+      key: 'b31_1', uses: ['S', 'E', 'W', 'Y'],
+      eq: 'tₘ = P·D / [2·(S·E·W + P·y)] + A',
+      ref: '§104.1.2 (A); W khác 1 chỉ với ống hàn ở vùng dão, §102.4.7',
+      note: 'S theo Phụ lục A của B31.1, thấp hơn B31.3 với nhiều mác thép. ' +
+            'Trị số của ống hàn trong Phụ lục A thường đã nhân sẵn E (cột SE): ' +
+            'khi dùng trị đó thì đặt E = 1.',
+      sLabel: 'S — ứng suất cho phép [MPa]',
+      sRef: 'ASME B31.1 Phụ lục A'
     },
     'ASME B31.8 — Gas Transmission': {
-      key: 'b31_8',
-      eq: 't = P·D / (2·S·F·E·T)',
+      key: 'b31_8', uses: ['S', 'F', 'E', 'Tf'],
+      eq: 't = P·D / (2·S·F·E·T) ;  tₘ = t + c',
       ref: '§841.1.1',
-      note: 'Tuyến ống dẫn khí. S = SMYS, F = hệ số thiết kế theo Class Location, ' +
-            'T = hệ số giảm nhiệt độ.'
+      note: 'S = SMYS. t là chiều dày danh nghĩa: dung sai chế tạo đã tính trong F ' +
+            'nên mặc định không trừ thêm.',
+      sLabel: 'S — SMYS [MPa]',
+      sRef: 'ASME B31.8 Phụ lục D / API 5L'
     }
   };
 
-  /* Hệ số thiết kế F theo Class Location — ASME B31.8 Bảng 841.1.6-1 */
+  /* Hệ số thiết kế F — ASME B31.8 Bảng 841.1.6-1 */
   const B31_8_F = {
     'Class 1, Division 1 — F = 0,80': 0.80,
     'Class 1, Division 2 — F = 0,72': 0.72,
@@ -114,39 +185,9 @@
     'Class 4 — F = 0,40': 0.40
   };
 
-  /* Lưu chất — dùng để sàng lọc vật liệu */
-  const FLUIDS = {
-    'LNG (lỏng, −162 °C)': {
-      key: 'lng', cryo: true, typicalT: -162,
-      note: 'Cryogenic. Vật liệu phải qua được nhiệt độ thiết kế mà không cần ' +
-            'hoặc đã có thử va đập.'
-    },
-    'NG / khí thiên nhiên khô': {
-      key: 'ng', cryo: false, typicalT: 50,
-      note: 'Khí khô, không ăn mòn. Thép carbon dùng tốt.'
-    },
-    'NG ẩm / có H₂S (sour)': {
-      key: 'sour', cryo: false, typicalT: 50, sour: true,
-      note: 'Phải tuân NACE MR0175 / ISO 15156: giới hạn độ cứng, cấm một số vật liệu.'
-    },
-    'Nước công nghệ / nước sạch': { key: 'water', cryo: false, typicalT: 40, note: '' },
-    'Nước biển': {
-      key: 'seawater', cryo: false, typicalT: 35, chloride: true,
-      note: 'Clorua cao — thép không gỉ austenit thường bị rỗ và SCC.'
-    },
-    'Hơi nước / nước nóng': { key: 'steam', cryo: false, typicalT: 180, note: '' },
-    'Khí nén / nitơ': { key: 'air', cryo: false, typicalT: 50, note: '' },
-    'Dầu / hydrocarbon lỏng': { key: 'oil', cryo: false, typicalT: 60, note: '' },
-    'Hoá chất — acid': {
-      key: 'acid', cryo: false, typicalT: 40, corrosive: true,
-      note: 'Phải chọn vật liệu theo đúng loại và nồng độ acid.'
-    },
-    'Hoá chất — kiềm': { key: 'caustic', cryo: false, typicalT: 40, corrosive: true, note: '' }
-  };
-
   root.PTW = root.PTW || {};
   root.PTW.data = {
-    DISCLAIMER, OD, DN, WALL, SCHED_ORDER, NPS_LIST,
-    schedulesFor, wallOf, MILL_TOLERANCE, CODES, B31_8_F, FLUIDS
+    DISCLAIMER, OD, DN, WALL, SCHED_ORDER, NPS_LIST, schedulesFor, wallOf,
+    TOLERANCES, ENDS, threadDepth, endDepth, JOINTS, E_REF, CODES, B31_8_F
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
