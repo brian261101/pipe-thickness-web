@@ -6,7 +6,7 @@
   const C = root.PTW.calc;
 
   /* base: { codeKey, P, S, E, W, Y, F, Tf, c (ăn mòn), endId, groove,
-             tol, tolType, structMin } */
+             tol, tolType, structMin, minSched, fam ('cs' | 'ss') } */
   function inputFor(base, nps) {
     const cMech = D.endDepth(base.endId, nps, base.groove, base.codeKey);
     return Object.assign({}, base, {
@@ -14,10 +14,22 @@
     });
   }
 
+  /* Giới hạn dưới của chiều dày: kết cấu, schedule tối thiểu dự án chọn, và quy
+     định của tiêu chuẩn cho ống ren / rãnh. Trả về giới hạn lớn nhất. */
+  function floorFor(base, nps) {
+    const list = [{ t: base.structMin || 0, name: 'chiều dày tối thiểu kết cấu' }];
+    if (base.minSched) {
+      list.push({ t: D.wallOf(nps, base.minSched) || 0,
+                  name: 'không mỏng hơn ' + base.minSched });
+    }
+    const cm = D.codeMin(base.codeKey, base.endId, nps, base.fam);
+    if (cm) list.push(cm);
+    return list.reduce((a, b) => b.t > a.t ? b : a);
+  }
+
   /* Thành phần lớn nhất trong chiều dày phải đặt hàng */
-  function governing(row, structMin) {
-    if (row.codeMin > row.tOrder && row.codeMin >= structMin) return 'STD tối thiểu (ống ren / rãnh)';
-    if (structMin > row.tOrder) return 'chiều dày tối thiểu kết cấu';
+  function governing(row, floor) {
+    if (floor.t > row.tOrder) return floor.name;
     const parts = [['áp suất (t)', row.t], ['dư ăn mòn', row.cCorr],
                    ['ren / rãnh', row.cMech], ['dung sai chế tạo', row.tolAdd]];
     return parts.reduce((a, b) => b[1] > a[1] ? b : a)[0];
@@ -41,24 +53,27 @@
       }
       Object.assign(row, { t: bare.t, tm: bare.tm, tOrder: bare.tOrder, Y: bare.Y,
         thick: bare.thick, tolAdd: bare.tOrder - bare.tm, warnings: bare.warnings.slice() });
-      row.codeMin = D.codeMin(base.codeKey, base.endId, nps);
-      const structMin = Math.max(base.structMin || 0, row.codeMin);
-      row.need = Math.max(bare.tOrder, structMin);
-      row.gov = governing(row, base.structMin || 0);
-      if (row.codeMin > bare.tOrder) {
-        row.warnings.push({ lv: 'info',
-          text: 'Ống ren / xẻ rãnh không được mỏng hơn STD — lấy chiều dày STD.',
-          basis: 'ASME B31.8 §841.1' });
+      const floor = floorFor(base, nps);
+      row.need = Math.max(bare.tOrder, floor.t);
+      row.gov = governing(row, floor);
+      if (floor.basis && floor.t > bare.tOrder) {
+        row.warnings.push({ lv: 'info', text: floor.name + ' quyết định chiều dày.', basis: floor.basis });
       }
-      if (base.endId === 'npt' && base.codeKey === 'b31_1' && base.P > 0.7) {
+      const banned = base.endId === 'npt' && base.codeKey === 'b31_3' && !D.upTo(nps, '6');
+      if (banned) {
+        row.warnings.push({ lv: 'bad',
+          text: 'Ống ren lớn hơn NPS 6 không dùng cho Normal Fluid Service.',
+          basis: 'ASME B31.3 Bảng 314.2.1' });
+      }
+      if (D.isThread(base.endId) && base.codeKey === 'b31_1' && base.P > 0.7) {
         row.warnings.push({ lv: 'warn',
           text: 'Ống thép ren dùng cho hơi trên 1,75 MPa, hoặc nước nóng trên 0,7 MPa, phải là ' +
                 'ống đúc và từ Sch 80 trở lên.', basis: 'ASME B31.1 §104.1.2 (c)' });
       }
-      if (base.endId === 'npt' && base.codeKey === 'b31_3') {
-        row.warnings.push({ lv: 'info',
-          text: 'Ống ren còn phải đạt schedule tối thiểu của Bảng 314.2.1; công cụ chưa kiểm ' +
-                'tra bảng này.', basis: 'ASME B31.3 §314.2' });
+      if (base.codeKey === 'b31_8' && base.fam === 'ss') {
+        row.warnings.push({ lv: 'warn',
+          text: 'B31.8 không liệt kê ống thép không gỉ A312 trong Phụ lục D và bảng E — cần chấp ' +
+                'thuận riêng.', basis: 'ASME B31.8 Phụ lục D, Bảng 841.1.7-1' });
       }
 
       if (row.c > 0 && row.c / row.t > 3) {
@@ -67,19 +82,22 @@
                 'chiều dày ống, không phải áp suất. Nên xem lại trị số c.', basis: '' });
       }
 
-      const list = D.schedulesFor(nps).filter(s => !fixedSched || s === fixedSched);
+      /* B36.19M ghi chú (1): chiều dày 5S, 10S không được tiện ren */
+      const noThread = w => D.isThread(base.endId) && base.fam === 'ss' &&
+        w.names.some(n => n === '5S' || n === '10S');
+      const list = D.walls(nps, base.fam).filter(w => !banned &&
+        (!fixedSched || w.names.indexOf(fixedSched) >= 0) && !noThread(w));
       let chosen = null;
-      for (const s of list) {
-        const Tnom = D.wallOf(nps, s);
-        const r = C.compute(base.codeKey, Object.assign({}, o, { Tnom: Tnom }));
-        if (r.pass && Tnom >= structMin - 1e-9) {
-          chosen = { sched: s, Tnom: Tnom, Tprime: r.Tprime, margin: r.margin,
+      for (const w of list) {
+        const r = C.compute(base.codeKey, Object.assign({}, o, { Tnom: w.t }));
+        if (r.pass && w.t >= floor.t - 1e-9) {
+          chosen = { sched: w.label, Tnom: w.t, Tprime: r.Tprime, margin: r.margin,
                      Pmax: r.Pmax, ratio: r.ratio };
           break;
         }
       }
       row.chosen = chosen;
-      if (!chosen) {
+      if (!chosen && !banned) {
         row.warnings.push({ lv: 'bad',
           text: fixedSched && !list.length
             ? ('NPS ' + nps + ' không có schedule ' + fixedSched + ' trong bảng.')
@@ -122,12 +140,9 @@
         f(r.tOrder, 3) + ' mm'
       : 'Đặt hàng ≥ tₘ / (1 − dung sai) = ' + f(r.tm, 3) + ' / (1 − ' + f(o.tol, 3) +
         ') = ' + f(r.tOrder, 3) + ' mm');
-    const cm = D.codeMin(base.codeKey, base.endId, nps);
-    const floor = Math.max(base.structMin || 0, cm);
-    if (floor > r.tOrder) {
-      out.push((cm >= (base.structMin || 0) ? 'STD tối thiểu cho ống ren / rãnh '
-                                            : 'Chiều dày tối thiểu kết cấu ') +
-        f(floor, 2) + ' mm lớn hơn → lấy ' + f(floor, 2) + ' mm');
+    const floor = floorFor(base, nps);
+    if (floor.t > r.tOrder) {
+      out.push(floor.name + ': ' + f(floor.t, 2) + ' mm lớn hơn → lấy ' + f(floor.t, 2) + ' mm');
     }
     return out;
   }
@@ -175,5 +190,5 @@
   }
 
   root.PTW = root.PTW || {};
-  root.PTW.select = { runRange, collectWarnings, explain, sensitivity, inputFor };
+  root.PTW.select = { runRange, collectWarnings, explain, sensitivity, inputFor, floorFor };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -54,31 +54,34 @@ MAWP: đảo chính phương trình của bộ tiêu chuẩn với chiều dày 
 | Thông số | Lấy ở đâu | Chiều tác động |
 |---|---|---|
 | **P** áp suất thiết kế | người dùng nhập | tăng → dày lên |
-| **D** đường kính ngoài | theo NPS, B36.10M / B36.19M | tăng → dày lên |
-| **S** ứng suất cho phép / SMYS | người dùng nhập, nhớ **riêng theo từng bộ tiêu chuẩn** | giảm → dày lên |
+| **D** đường kính ngoài | theo NPS 1/8 – 48, B36.10M / B36.19M | tăng → dày lên |
+| **S** ứng suất cho phép / SMYS | chọn mức từ bảng (B31.3 Bảng A-1, SMYS cho B31.8) hoặc nhập; nhớ **riêng theo từng bộ tiêu chuẩn** | giảm → dày lên |
 | **E** mối hàn dọc | theo kiểu ống, **mỗi bộ tiêu chuẩn một bảng**; tự nhập được | giảm → dày lên |
 | **W** giảm bền mối hàn | chỉ với ống hàn; ống đúc khoá 1,0 | giảm → dày lên |
 | **Y** (y) | 0,4 mặc định; thành dày thì tự tính | giảm → dày lên |
-| **F**, **T** (B31.8) | F theo Class Location; T nhập tay | giảm → dày lên |
+| **F**, **T** (B31.8) | F theo 16 hạng mục × 5 Location Class (Bảng 841.1.6-2); T nhập tay | giảm → dày lên |
 | **c** | dư ăn mòn + chiều sâu ren NPT theo NPS, hoặc rãnh + dung sai (B31.3: 0,5 mm; B31.1: 0,40 mm) | tăng → dày lên |
 | **Dung sai chế tạo** | 12,5 %, 0,3 mm, 0, hoặc tự nhập (% hay mm) | tăng → dày lên |
-| **Chiều dày tối thiểu kết cấu** | yêu cầu dự án | giới hạn dưới |
+| **Chiều dày tối thiểu** | kết cấu, schedule tối thiểu dự án chọn, Bảng 314.2.1 (ren, B31.3), STD (ren/rãnh, B31.8) | giới hạn dưới |
 
 B31.1: Phụ lục A ghi trị **S×E**. Với ống hàn, nhập trị của ống đúc cùng mác rồi chọn kiểu mối
 hàn, hoặc nhập trị SE và chọn *S đã gồm E*. B31.8: ống ren / xẻ rãnh không mỏng hơn STD.
+
+Vật liệu quyết định bảng ống (thép carbon: B36.10M; thép không gỉ: B36.19M rồi B36.10M) và các kiểu
+mối hàn được chọn (A106 chỉ có ống đúc…). Ren NPT không đặt trên 5S / 10S.
 
 Tab **3· Thông số ảnh hưởng** tách chiều dày đặt hàng thành phần áp suất, ăn mòn, ren/rãnh,
 dung sai, chỉ ra phần nào quyết định, và tính mức tăng khi từng thông số đổi 10 %.
 
 S, E, W, Y, F, T phải lấy đúng điều kiện làm việc của dự án; công cụ không kiểm tra được.
-Công cụ không kèm bảng ứng suất S (có bản quyền, đổi theo từng lần tái bản). Thiếu S, hoặc
+S của B31.3 chọn theo mức ghi kèm giới hạn nhiệt độ, không nội suy; S của B31.1 nhập tay. Thiếu S, hoặc
 E, W, Y, c, dung sai nằm ngoài khoảng hợp lệ thì **từ chối tính**.
 
 ---
 
 ## Tự kiểm chứng
 
-Nút **Tự kiểm chứng** chạy **85 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
+Nút **Tự kiểm chứng** chạy **115 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
 (3a) khớp (3b); MAWP đảo ngược đúng cho cả ba bộ tiêu chuẩn; thành dày khớp Lamé với c = 0 và
 c = 2; nhánh `y` của B31.1; B31.8 tính tay; ren, rãnh theo từng tiêu chuẩn, dung sai mm, STD tối thiểu của B31.8; chọn schedule nhẹ nhất theo
 chiều dày; chiều tác động của từng thông số; và từ chối các số liệu sai.
@@ -91,7 +94,9 @@ chiều dày; chiều tác động của từng thông số; và từ chối cá
 |---|---|---|
 | B31.3 | 2016 | pt (3a), t ≥ D/6, P/SE > 0,385, c; E Bảng 302.3.4; W Bảng 302.3.5; Y Bảng 304.1.1 |
 | B31.1 | 2022 | pt (7), D/tₘ < 6; E Bảng 102.4.3-1; W Bảng 102.4.7-1; y Bảng 104.1.2-1; §102.4.2 |
-| B31.8 | 2003 | công thức, dung sai nằm trong F; F, E, T; SMYS Phụ lục D |
+| B31.3 | 2016 | S Bảng A-1: A53, A106, A333-6, API 5L, A312; Bảng 314.2.1 |
+| B31.8 | 2003 | công thức, dung sai nằm trong F; F (15 trong 16 hạng mục), E, T |
+| B36.19M | 2004 | D và chiều dày 5S, 10S, 40S, 80S; không ren trên 5S / 10S |
 
 Dự án dùng bản khác thì phải đối chiếu lại.
 
@@ -121,7 +126,7 @@ rồi mở `index.html` bằng trình duyệt, kể cả khi không có mạng.
 index.html
 css/app.css        giao diện + khối @media print của tờ PDF
 js/data.js         kích thước ống, bộ tiêu chuẩn, bảng E, F, ren, dung sai
-js/materials.js    danh sách vật liệu để điền nhanh S / SMYS
+js/materials.js    26 vật liệu: S theo mức, SMYS, họ ống, kiểu mối hàn
 js/calc.js         B31.3 / B31.1 / B31.8, thành dày, MAWP, kiểm tra số liệu vào
 js/select.js       chạy dải NPS, chọn schedule, thay số, phân tích ảnh hưởng
 js/verify.js       bộ tự kiểm chứng

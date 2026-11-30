@@ -33,8 +33,8 @@
       ['', 'nguồn S: ' + ctx.Ssource, null, 0, ''],
       ['E', 'Hệ số mối hàn dọc — ' + ctx.jointLabel + ' (' + ctx.eRef + ')', ctx.E, 2, '']];
     if (isB8) {
-      p.push(['F', 'Hệ số thiết kế — ' + ctx.FLabel.replace(/ — F = .*/, '') +
-                   ' (B31.8 Bảng 841.1.6-1 / -2)', ctx.F, 2, '']);
+      p.push(['F', 'Hệ số thiết kế (B31.8 Bảng 841.1.6-1 / -2)', ctx.F, 2, '']);
+      p.push(['', ctx.FLabel, null, 0, '']);
       p.push(['T', 'Hệ số giảm bền (B31.8 Bảng 841.1.8-1)', ctx.Tf, 3, '']);
     } else {
       const b1 = ctx.codeKey === 'b31_1';
@@ -46,7 +46,7 @@
     }
     p.push(['c', 'Dư ăn mòn / mài mòn', ctx.c, 2, 'mm']);
     p.push(['', 'Đầu nối: ' + ctx.endLabel +
-      (ctx.endId === 'npt' ? ' — chiều sâu ren theo từng NPS, cộng vào c' : '') +
+      (D.isThread(ctx.endId) ? ' — chiều sâu ren theo từng NPS, cộng vào c' : '') +
       (ctx.endId === 'groove' ? ' — sâu ' + ctx.groove.toFixed(2) + ' + ' +
         D.GROOVE_TOL[ctx.codeKey].toFixed(2) + ' mm, cộng vào c' : ''),
       null, 0, '']);
@@ -55,6 +55,8 @@
     if (ctx.structMin > 0) {
       p.push(['', 'Chiều dày tối thiểu kết cấu (yêu cầu dự án)', ctx.structMin, 2, 'mm']);
     }
+    p.push(['', 'Bảng ống: ' + ctx.famLabel +
+      (ctx.minSched ? '; không mỏng hơn ' + ctx.minSched : ''), null, 0, '']);
     return p;
   }
 

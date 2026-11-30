@@ -94,19 +94,18 @@
     for (const k of ['W', 'Y', 'F', 'Tf']) {
       $('wrap-' + k).style.display = ci.uses.indexOf(k) >= 0 ? '' : 'none';
     }
+    for (const k of ['fac', 'cls']) $('wrap-' + k).style.display = $('wrap-F').style.display;
     $('lbl-S').textContent = ci.sLabel;
     $('snote').textContent = {
-      b31_3: 'Nhập S theo B31.3 Bảng A-1 (trị chưa nhân E).',
+      b31_3: 'S theo B31.3 Bảng A-1 (trị chưa nhân E): chọn mức có giới hạn nhiệt độ bằng hoặc cao hơn ' +
+             'điều kiện làm việc, hoặc nhập tay. Xem thêm Notes của Bảng A-1 cho từng vật liệu.',
       b31_1: 'Phụ lục A đã nhân E. Ống hàn: nhập trị của ống ĐÚC cùng mác rồi chọn kiểu mối hàn, ' +
              'hoặc nhập trị SE của ống hàn và chọn "S đã gồm E" ở Bước 3.',
       b31_8: 'SMYS: giới hạn chảy danh định của ống.'
     }[ci.key] + ' Công cụ nhớ S riêng cho từng vật liệu và bộ tiêu chuẩn.';
     $('fnote').textContent = NOTES[ci.key];
 
-    const cur = $('joint').value || 'smls';
-    const list = D.JOINTS[ci.key];
-    fill($('joint'), list.map(j => [j.id, j.label]),
-         list.some(j => j.id === cur) ? cur : 'smls');
+    fillJoint();
     if (changed) {
       if (ci.key === 'b31_8') $('tolsel').value = 'zero';
       else if ($('tolsel').value === 'zero') $('tolsel').value = 'pct125';
@@ -115,6 +114,16 @@
   }
 
   /* ---------------- E, W theo kiểu ống ---------------- */
+  /* Chỉ hiện kiểu mối hàn mà vật liệu đang chọn có thể có (A106 chỉ có ống đúc…). */
+  function fillJoint() {
+    const ci = codeInfo();
+    if (!ci) return;
+    const cur = $('joint').value || 'smls';
+    const allow = M.joints($('mat').value);
+    const list = D.JOINTS[ci.key].filter(j => !allow || j.id === 'custom' || allow.indexOf(j.id) >= 0);
+    fill($('joint'), list.map(j => [j.id, j.label]),
+         list.some(j => j.id === cur) ? cur : 'smls');
+  }
   const jointInfo = () => {
     const ci = codeInfo();
     return ci && D.JOINTS[ci.key].find(j => j.id === $('joint').value);
@@ -126,6 +135,15 @@
     $('E').readOnly = j.E !== null;
     if (!j.welded) $('W').value = '1.0';
     $('W').readOnly = !j.welded;
+    $('jnote').textContent = j.spec ? 'Áp dụng cho: ' + j.spec + ' (' + D.E_REF[codeInfo().key] + ').' : '';
+  }
+
+  /* ---------------- F theo hạng mục và Location Class ---------------- */
+  function onF() {
+    const row = D.F_TABLE.find(x => x.id === $('fac').value);
+    const k = D.F_CLASSES.indexOf($('cls').value);
+    if (row && k >= 0) $('F').value = row.F[k].toFixed(2);
+    $('F').readOnly = !!row;
   }
 
   /* ---------------- dung sai, đầu nối ---------------- */
@@ -147,10 +165,27 @@
   const sKey = () => codeInfo().key + '|' + $('mat').value;
   function loadS() {
     if (!codeInfo()) return;
-    const v = S_STORE[sKey()] || M.preset(codeInfo().key, $('mat').value);
+    const lv = M.levels(codeInfo().key, $('mat').value);
+    const v = S_STORE[sKey()] || lv[0];
+    fill($('Spick'), lv.map((l, i) => [String(i), l.text]).concat([['', 'Tự nhập']]));
+    $('wrap-Spick').style.display = lv.length ? '' : 'none';
     $('S').value = v ? v.S : '';
     $('Ssrc').value = v ? v.src : '';
     $('Ssrc').placeholder = 'ví dụ: ' + codeInfo().sRef;
+    $('Spick').value = v ? String(lv.findIndex(l => l.S === v.S)).replace('-1', '') : '';
+  }
+  function onSpick() {
+    const l = M.levels(codeInfo().key, $('mat').value)[+$('Spick').value];
+    if ($('Spick').value === '' || !l) return;
+    $('S').value = l.S;
+    $('Ssrc').value = l.src;
+    keepS();
+  }
+  function onSinput() {
+    $('Spick').value = '';
+    const lv = M.levels(codeInfo().key, $('mat').value);
+    if (lv.some(l => l.src === $('Ssrc').value)) $('Ssrc').value = '';
+    keepS();
   }
   function keepS() {
     if (!codeInfo()) return;
@@ -162,15 +197,19 @@
   /* Bản trước lưu S theo từng điểm: chuyển sang một trị, lấy trị NHỎ NHẤT. */
   function initS() {
     const saved = readJSON('ptw.S', null);
-    if (saved) { S_STORE = saved; return; }
+    if (saved) {
+      // trị điền sẵn của bản trước đã thay bằng bảng mới: bỏ để lấy theo bảng
+      for (const k of Object.keys(saved)) {
+        if (/hồ sơ tính toán đã duyệt|SMYS danh định/.test(saved[k].src || '')) delete saved[k];
+      }
+      S_STORE = saved;
+      return;
+    }
     for (const m of readJSON('ptw.lib', [])) {
       const s = (m.S || []).map(x => x[1]).filter(x => x > 0);
-      if (!M.byId(m.id) || !s.length) continue;
+      if (!M.byId(m.id) || s.length < 2) continue;
       const v = Math.min.apply(null, s);
-      const pre = M.preset('b31_3', m.id);
-      if (!pre || pre.S !== v) {
-        S_STORE['b31_3|' + m.id] = { S: v, src: 'từ thư viện cũ, trị nhỏ nhất — ' + (m.source || '') };
-      }
+      S_STORE['b31_3|' + m.id] = { S: v, src: 'từ thư viện cũ, trị nhỏ nhất — ' + (m.source || '') };
     }
   }
 
@@ -182,11 +221,12 @@
     return {
       codeKey: ci.key, P: num($('P').value), S: num($('S').value),
       E: num($('E').value), W: num($('W').value), Y: num($('Y').value),
-      F: D.B31_8_F[$('F').value], Tf: num($('Tf').value),
+      F: num($('F').value), Tf: num($('Tf').value),
       c: num($('c').value), endId: $('end').value,
       groove: $('end').value === 'groove' ? num($('groove').value) : 0,
       tolType: t.type, tol: t.type === 'mm' ? tol : tol / 100,
-      structMin: sm > 0 ? sm : 0
+      structMin: sm > 0 ? sm : 0, minSched: $('minsch').value,
+      fam: $('sfam').value || (M.byId($('mat').value) || {}).fam || 'cs'
     };
   }
   function checkBase(b) {
@@ -248,7 +288,9 @@
       Ssource: $('Ssrc').value.trim() || 'CHƯA GHI NGUỒN',
       matName: M.byId($('mat').value).name,
       jointLabel: j.label.replace(/ — E = .*/, ''), eRef: D.E_REF[ci.key], welded: j.welded,
-      FLabel: $('F').value, endLabel: endInfo().label.replace(/ — .*/, ''),
+      FLabel: $('fac').value === 'custom' ? 'tự nhập'
+        : $('fac').selectedOptions[0].textContent + ', ' + $('cls').value,
+      famLabel: D.FAMILIES[base.fam], endLabel: endInfo().label.replace(/ — .*/, ''),
       thickLabel: { b31_3: 't < D/6', b31_1: 'D/tₘ ≥ 6', b31_8: '' }[ci.key],
       exNps: exNps, explain: steps
     });
@@ -383,11 +425,11 @@
   }
 
   /* ---------------- xuất ---------------- */
-  const META_IDS = ['m-project', 'm-item', 'm-docno',
+  const META_IDS = ['m-project', 'm-item', 'm-class', 'm-docno',
                     'm-rev', 'm-date', 'm-by', 'm-checked', 'm-approved'];
   function meta() {
     return {
-      project: $('m-project').value, item: $('m-item').value,
+      project: $('m-project').value, item: $('m-item').value, cls: $('m-class').value,
       docNo: $('m-docno').value, rev: $('m-rev').value,
       date: $('m-date').value || new Date().toLocaleDateString('vi-VN'),
       by: $('m-by').value, checked: $('m-checked').value,
@@ -424,9 +466,10 @@
   }
 
   /* ---------------- lưu ô nhập ---------------- */
-  const CALC_IDS = ['code', 'P', 'mat', 'S', 'Ssrc', 'joint', 'E', 'W', 'Y', 'F', 'Tf', 'c',
-                    'end', 'groove', 'tolsel', 'tol', 'structmin', 'npsFrom', 'npsTo', 'schedmode'];
-  const SAVE_IDS = CALC_IDS.filter(x => x !== 'S' && x !== 'Ssrc').concat(['npsLive'], META_IDS);
+  const CALC_IDS = ['code', 'P', 'mat', 'Spick', 'S', 'Ssrc', 'joint', 'E', 'W', 'Y', 'fac', 'cls', 'F', 'Tf',
+                    'c', 'end', 'groove', 'tolsel', 'tol', 'structmin', 'npsFrom', 'npsTo', 'sfam',
+                    'schedmode', 'minsch'];
+  const SAVE_IDS = CALC_IDS.filter(x => ['S', 'Ssrc', 'Spick'].indexOf(x) < 0).concat(['npsLive'], META_IDS);
   function saveInputs() {
     const o = {};
     for (const id of SAVE_IDS) o[id] = $(id).value;
@@ -447,9 +490,13 @@
         .concat(META_IDS)) o[id] = old[id];
     }
     setIf('code', o.code);
-    if (codeInfo()) {
-      fill($('joint'), D.JOINTS[codeInfo().key].map(j => [j.id, j.label]), 'smls');
-    }
+    setIf('mat', o.mat);
+    fillJoint();
+    // bản trước lưu F bằng nhãn 'Class 2 — F = 0,60': đổi sang hạng mục + Location Class
+    const oldF = /^(Class [^—]+?) — F/.exec(o.F || '');
+    if (oldF) o.cls = oldF[1];
+    else if (/^Trạm đo/.test(o.F || '')) { o.fac = 'f12'; o.cls = 'Class 2'; }
+    else if (/^Trạm nén/.test(o.F || '')) { o.fac = 'f13'; o.cls = 'Class 2'; }
     for (const id of SAVE_IDS) if (id !== 'code') setIf(id, o[id]);
   }
 
@@ -458,7 +505,10 @@
     fill($('code'), [['', '— Chọn bộ tiêu chuẩn thiết kế —']]
       .concat(Object.keys(D.CODES).map(k => [k, k])));
     fill($('mat'), M.LIST.map(m => [m.id, m.name]), 'a312_304');
-    fill($('F'), Object.keys(D.B31_8_F).map(k => [k, k]), 'Class 1, Division 2 — F = 0,72');
+    fill($('fac'), D.F_TABLE.map(x => [x.id, x.label]).concat([['custom', 'Tự nhập F']]));
+    fill($('cls'), D.F_CLASSES.map(x => [x, x]), 'Class 1, Division 2');
+    fill($('sfam'), [['', 'Theo vật liệu']].concat(Object.keys(D.FAMILIES).map(k => [k, D.FAMILIES[k]])));
+    fill($('minsch'), [['', 'Không giới hạn']].concat(['STD', 'XS', '40', '80', '10S', '40S', '80S'].map(s => [s, s])));
     fill($('end'), D.ENDS.map(e => [e.id, e.label]));
     fill($('tolsel'), D.TOLERANCES.map(t => [t.id, t.label]));
     const nps = D.NPS_LIST.map(x => [x, x]);
@@ -474,11 +524,13 @@
     if (!$('m-date').value) $('m-date').value = new Date().toLocaleDateString('vi-VN');
 
     $('code').addEventListener('change', () => onCode(true));
-    $('mat').addEventListener('change', loadS);
+    $('mat').addEventListener('change', () => { fillJoint(); onJoint(); loadS(); });
+    $('Spick').addEventListener('change', onSpick);
+    for (const id of ['fac', 'cls']) $(id).addEventListener('change', onF);
     $('joint').addEventListener('change', onJoint);
     $('tolsel').addEventListener('change', onTol);
     $('end').addEventListener('change', onEnd);
-    $('S').addEventListener('input', keepS);
+    $('S').addEventListener('input', onSinput);
     $('Ssrc').addEventListener('input', keepS);
     for (const id of CALC_IDS) {
       $(id).addEventListener($(id).tagName === 'SELECT' ? 'change' : 'input', changed);
@@ -495,6 +547,7 @@
     };
 
     onCode(false);
+    onF();
     onTol();
     onEnd();
     refreshLive();

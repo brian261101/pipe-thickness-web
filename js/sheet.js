@@ -45,6 +45,7 @@
       '<tr><td class="k">Bộ tiêu chuẩn</td><td>: ' + esc(ctx.codeName) + '</td></tr>' +
       '<tr><td class="k">Vật liệu</td><td>: ' + esc(ctx.matName) + ', ' +
         esc(ctx.jointLabel) + '</td></tr>' +
+      (meta.cls ? '<tr><td class="k">Cấp áp suất</td><td>: ' + esc(meta.cls) + '</td></tr>' : '') +
       '</table>');
     h.push('<div class="sh-eq">' + esc(ctx.eq) +
       '<div class="ref">' + esc(ctx.ref) + '</div></div>');

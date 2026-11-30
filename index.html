@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 <style id="print-page"></style>
 </head>
 <body>
@@ -52,6 +52,7 @@
       <div class="grid">
         <div><label class="f" for="P">P — áp suất thiết kế [MPa]</label><input id="P" value="1.0" inputmode="decimal"></div>
         <div><label class="f" for="mat">Vật liệu</label><select id="mat"></select></div>
+        <div id="wrap-Spick"><label class="f" for="Spick">Chọn mức S từ bảng</label><select id="Spick"></select></div>
         <div><label class="f" for="S" id="lbl-S">S [MPa]</label><input id="S" inputmode="decimal"></div>
         <div><label class="f" for="Ssrc">Nguồn của S</label><input id="Ssrc"></div>
       </div>
@@ -65,9 +66,12 @@
         <div><label class="f" for="E">E — hệ số mối hàn dọc</label><input id="E" inputmode="decimal"></div>
         <div id="wrap-W"><label class="f" for="W">W — hệ số giảm bền mối hàn</label><input id="W" value="1.0" inputmode="decimal"></div>
         <div id="wrap-Y"><label class="f" for="Y">Y — hệ số vật liệu</label><input id="Y" value="0.4" inputmode="decimal"></div>
-        <div id="wrap-F"><label class="f" for="F">F — hệ số thiết kế</label><select id="F"></select></div>
+        <div id="wrap-fac" class="wide"><label class="f" for="fac">Hạng mục tuyến ống (cho F)</label><select id="fac"></select></div>
+        <div id="wrap-cls"><label class="f" for="cls">Location Class (cho F)</label><select id="cls"></select></div>
+        <div id="wrap-F"><label class="f" for="F">F — hệ số thiết kế</label><input id="F" inputmode="decimal"></div>
         <div id="wrap-Tf"><label class="f" for="Tf">T — hệ số giảm bền</label><input id="Tf" value="1.0" inputmode="decimal"></div>
       </div>
+      <p class="note" id="jnote"></p>
       <p class="note" id="fnote"></p>
     </div>
 
@@ -90,7 +94,9 @@
       <div class="grid">
         <div><label class="f" for="npsFrom">Từ NPS</label><select id="npsFrom"></select></div>
         <div><label class="f" for="npsTo">Đến NPS</label><select id="npsTo"></select></div>
+        <div><label class="f" for="sfam">Bảng ống</label><select id="sfam"></select></div>
         <div><label class="f" for="schedmode">Schedule</label><select id="schedmode"></select></div>
+        <div><label class="f" for="minsch">Không mỏng hơn</label><select id="minsch"></select></div>
       </div>
     </div>
 
@@ -107,6 +113,7 @@
       <div class="grid">
         <div><label class="f" for="m-project">Công trình</label><input id="m-project" value="HỆ THỐNG CẤP KHÍ LNG"></div>
         <div><label class="f" for="m-item">Hạng mục</label><input id="m-item" value="Đường ống công nghệ"></div>
+        <div><label class="f" for="m-class">Cấp áp suất</label><input id="m-class" value="" placeholder="ví dụ: CS600"></div>
         <div><label class="f" for="m-docno">Số tài liệu</label><input id="m-docno" value="CAL-001"></div>
         <div><label class="f" for="m-rev">Rev</label><input id="m-rev" value="0"></div>
         <div><label class="f" for="m-date">Ngày</label><input id="m-date" value=""></div>
@@ -201,15 +208,15 @@
 </dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/data.js?v=3"></script>
-<script src="js/materials.js?v=3"></script>
-<script src="js/calc.js?v=3"></script>
-<script src="js/select.js?v=3"></script>
-<script src="js/verify.js?v=3"></script>
-<script src="js/report.js?v=3"></script>
-<script src="js/sheet.js?v=3"></script>
-<script src="js/xlsx.js?v=3"></script>
-<script src="js/excel.js?v=3"></script>
-<script src="js/app.js?v=3"></script>
+<script src="js/data.js?v=4"></script>
+<script src="js/materials.js?v=4"></script>
+<script src="js/calc.js?v=4"></script>
+<script src="js/select.js?v=4"></script>
+<script src="js/verify.js?v=4"></script>
+<script src="js/report.js?v=4"></script>
+<script src="js/sheet.js?v=4"></script>
+<script src="js/xlsx.js?v=4"></script>
+<script src="js/excel.js?v=4"></script>
+<script src="js/app.js?v=4"></script>
 </body>
 </html>

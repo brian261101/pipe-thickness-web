@@ -68,6 +68,7 @@
     };
     kv('Bộ tiêu chuẩn', ctx.codeName);
     kv('Vật liệu', ctx.matName + ', ' + ctx.jointLabel);
+    if (meta.cls) kv('Cấp áp suất', meta.cls);
     kv('Phương trình', ctx.eq);
     kv('Tham chiếu', ctx.ref);
     r++;

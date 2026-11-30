@@ -11,16 +11,16 @@
 
   const BASE = { codeKey: 'b31_3', P: 1.0, S: 138.0, E: 1.0, W: 1.0, Y: 0.4,
                  c: 2.0, tol: 0.125, tolType: 'pct', structMin: 0,
-                 endId: 'weld', groove: 0 };
+                 endId: 'weld', groove: 0, fam: 'cs', minSched: '' };
 
-  /* [NPS, t, tm, T'] tính tay theo pt (3a) */
+  /* [NPS, D, t, tm, T'] tính tay theo pt (3a) */
   const REF = [
-    ['1/2', 0.077, 2.08, 2.424], ['3/4', 0.096, 2.10, 2.511],
-    ['1', 0.121, 2.12, 2.958], ['1-1/2', 0.174, 2.17, 3.220],
-    ['2', 0.218, 2.22, 3.421], ['2-1/2', 0.264, 2.26, 4.515],
-    ['3', 0.321, 2.32, 4.804], ['4', 0.413, 2.41, 5.268],
-    ['6', 0.608, 2.61, 6.221], ['8', 0.792, 2.79, 7.158],
-    ['10', 0.986, 2.99, 8.111]
+    ['1/2', 21.3, 0.077, 2.08, 2.424], ['3/4', 26.7, 0.096, 2.10, 2.511],
+    ['1', 33.4, 0.121, 2.12, 2.958], ['1-1/2', 48.3, 0.174, 2.17, 3.220],
+    ['2', 60.3, 0.218, 2.22, 3.421], ['2-1/2', 73.0, 0.264, 2.26, 4.515],
+    ['3', 88.9, 0.321, 2.32, 4.804], ['4', 114.3, 0.413, 2.41, 5.268],
+    ['6', 168.3, 0.608, 2.61, 6.221], ['8', 219.1, 0.792, 2.79, 7.158],
+    ['10', 273.0, 0.986, 2.99, 8.111]
   ];
 
   function runVerification() {
@@ -30,9 +30,9 @@
     const yes = (name, ok) => rows.push({ name, got: ok ? 1 : 0, want: 1, ok: ok });
     const mk = o => Object.assign({}, BASE, o);
 
-    for (const [nps, t, tm, Tp] of REF) {
-      const Tnom = D.wallOf(nps, 'STD/40') || D.wallOf(nps, 'STD');
-      const r = C.compute('b31_3', mk({ D: D.OD[nps], Tnom: Tnom }));
+    for (const [nps, Do, t, tm, Tp] of REF) {
+      const Tnom = D.wallOf(nps, 'STD');
+      const r = C.compute('b31_3', mk({ D: Do, Tnom: Tnom }));
       chk('B31.3 NPS ' + nps + ' — t [mm]', r.t, t, 6e-4);
       chk('B31.3 NPS ' + nps + ' — tₘ = t + c [mm]', r.tm, tm, 6e-3);
       chk('B31.3 NPS ' + nps + ' — T′ = T_nom(1 − 12,5 %) [mm]', r.Tprime, Tp, 6e-4);
@@ -98,6 +98,8 @@
     }
 
     /* Chiều dày cộng thêm và dung sai */
+    chk('Ren NPT 1/8 — h [mm]', D.threadDepth('1/8'), 0.753, 1e-3);
+    chk('Ren NPT 3/8 — h [mm]', D.threadDepth('3/8'), 1.129, 1e-3);
     chk('Ren NPT 1/2 — h [mm]', D.threadDepth('1/2'), 1.451, 1e-3);
     chk('Ren NPT 2 — h [mm]', D.threadDepth('2'), 1.767, 1e-3);
     chk('Ren NPT 2-1/2 — h [mm]', D.threadDepth('2-1/2'), 2.540, 1e-3);
@@ -122,10 +124,51 @@
       const a = SEL.runRange(mk({ P: 6, c: 0 }), ['18'])[0];
       chk('NPS 18 cần ' + a.tOrder.toFixed(2) + ' mm → chọn [mm]', a.chosen.Tnom, 12.70, 1e-9);
       const b = SEL.runRange(mk({ P: 22.8, c: 0 }), ['8'])[0];
-      chk('NPS 8 cần ' + b.tOrder.toFixed(2) + ' mm → chọn [mm]', b.chosen.Tnom, 22.23, 1e-9);
+      chk('NPS 8 cần ' + b.tOrder.toFixed(2) + ' mm → chọn [mm]', b.chosen.Tnom, 20.62, 1e-9);
+      const x = SEL.runRange(mk({ P: 24.5, c: 0 }), ['8'])[0];
+      chk('NPS 8 cần ' + x.tOrder.toFixed(2) + ' mm → XXS trước 160 [mm]', x.chosen.Tnom, 22.23, 1e-9);
       const s = SEL.runRange(mk({ c: 0, structMin: 5 }), ['4'])[0];
       chk('Chiều dày tối thiểu kết cấu 5 mm, NPS 4 → chọn [mm]', s.chosen.Tnom, 6.02, 1e-9);
     }
+
+    /* Bảng ống theo họ vật liệu, ren trên 5S/10S, schedule tối thiểu */
+    {
+      const pick = o => SEL.runRange(mk(Object.assign({ c: 0 }, o)), [o.nps])[0].chosen;
+      yes('Thép carbon không chọn 5S / 10S', !/S$/.test(pick({ nps: '2', fam: 'cs' }).sched));
+      yes('Thép không gỉ chọn được 5S', pick({ nps: '2', fam: 'ss' }).sched === '5S');
+      yes('Ren NPT không đặt trên 5S / 10S (B36.19M)',
+        !/^(5S|10S)/.test(pick({ nps: '2', fam: 'ss', endId: 'npt_d' }).sched));
+      chk('Không mỏng hơn STD, NPS 6 → chọn [mm]', pick({ nps: '6', minSched: 'STD' }).Tnom, 7.11, 1e-9);
+      chk('B31.3 ren NPS 1 thép carbon ≥ Sch 80 [mm]', pick({ nps: '1', endId: 'npt' }).Tnom, 4.55, 1e-9);
+      chk('B31.3 ren NPS 2 thép carbon ≥ Sch 40 [mm]',
+        D.codeMin('b31_3', 'npt', '2', 'cs').t, 3.91, 1e-9);
+      chk('B31.3 ren NPS 1 thép không gỉ ≥ Sch 40S [mm]',
+        D.codeMin('b31_3', 'npt', '1', 'ss').t, 3.38, 1e-9);
+      yes('B31.3 ren NPS 8 không được chọn', pick({ nps: '8', endId: 'npt' }) === null);
+      yes('Category D không xét Bảng 314.2.1', D.codeMin('b31_3', 'npt_d', '1', 'cs') === null);
+    }
+
+    /* Bảng tính Excel tham chiếu: P = 8,6 MPa, c = 3 mm, dung sai 12,5 %, NPS 18 và 20 */
+    {
+      const b8 = mk({ codeKey: 'b31_8', P: 8.6, S: 240, F: 0.6, Tf: 1, c: 3 });
+      const b3 = mk({ P: 8.6, c: 3 });
+      for (const [b, nps, t, sch] of [[b8, '18', 13.646528, 19.05], [b8, '20', 15.169444, 26.19],
+                                      [b3, '18', 13.893524, 23.83], [b3, '20', 15.444005, 26.19]]) {
+        const r = SEL.runRange(b, [nps])[0];
+        const name = (b === b8 ? 'B31.8' : 'B31.3') + ' Excel NPS ' + nps;
+        chk(name + ' — t [mm]', r.t, t, 1e-5);
+        chk(name + ' — tₘ [mm]', r.tm, t + 3, 1e-5);
+        chk(name + ' — chiều dày nhẹ nhất đạt [mm]', r.chosen.Tnom, sch, 1e-9);
+      }
+    }
+
+    /* Bảng tra */
+    chk('S A106 Gr.B đến 204 °C [MPa]', M.levels('b31_3', 'a106b')[1].S, 137, 1e-9);
+    chk('S A312 TP304 đến 204 °C [MPa]', M.levels('b31_3', 'a312_304')[1].S, 128, 1e-9);
+    chk('S A312 TP316L đến 427 °C [MPa]', M.levels('b31_3', 'a312_316l').slice(-1)[0].S, 88.9, 1e-9);
+    chk('F giao cắt đường mặt cứng không ống lồng, Class 2', D.F_TABLE[3].F[2], 0.5, 1e-9);
+    chk('F tuyến ống, Class 1 Div 2', D.F_TABLE[0].F[1], 0.72, 1e-9);
+    yes('Vật liệu A106 chỉ cho phép ống đúc', M.joints('a106b').join() === 'smls');
 
     /* Chiều tác động: mỗi thông số đổi 10 % theo hướng bất lợi phải làm ống dày lên */
     for (const [code, o] of [['b31_3', {}], ['b31_1', { S: 118 }],

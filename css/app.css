@@ -245,6 +245,7 @@ input[readonly] { color: var(--fg3); border-style: dashed; }
     display: block;
     font-family: 'Times New Roman', Times, serif;
     color: #000;
+    line-height: 1.35;
   }
 
   .sh-tb { width: 100%; border-collapse: collapse; }
