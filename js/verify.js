@@ -59,6 +59,8 @@
     invert('B31.3 thành mỏng', 'b31_3', mk({ D: 114.3 }));
     invert('B31.3 thành dày', 'b31_3', mk({ D: 100, P: 90 }));
     invert('B31.3 dung sai mm', 'b31_3', mk({ D: 114.3, tolType: 'mm', tol: 0.3 }));
+    invert('B31.3 dung sai API 5L đúc', 'b31_3', mk({ D: 323.9, P: 6, tolType: 'api_s', tol: 0 }));
+    invert('B31.3 dung sai API 5L hàn', 'b31_3', mk({ D: 323.9, P: 6, tolType: 'api_w', tol: 0 }));
     invert('B31.1', 'b31_1', mk({ D: 114.3, P: 10, S: 118 }));
     invert('B31.1 D/tₘ < 6', 'b31_1', mk({ D: 60.3, P: 60, S: 118 }));
     invert('B31.8', 'b31_8', mk({ D: 508, P: 7, S: 359, F: 0.72, Tf: 1, tol: 0 }));
@@ -119,6 +121,16 @@
       chk('Dung sai mm: đặt hàng = tₘ + 0,3 [mm]', m.tOrder, m.tm + 0.3, 1e-12);
     }
 
+    /* API 5L Bảng 11: [loại, tm, chiều dày đặt hàng nhỏ nhất] */
+    for (const [ty, tm, want] of [['api_s', 3, 3.5], ['api_s', 7, 8], ['api_s', 21.9, 25],
+      ['api_s', 26, 29], ['api_s', 27, 30], ['api_s', 36, 40],
+      ['api_w', 4, 4.5], ['api_w', 9, 10], ['api_w', 14, 15.5]]) {
+      const o = { tolType: ty };
+      const T = C.orderFor(o, tm);
+      chk('Dung sai ' + (ty === 'api_s' ? 'API 5L đúc' : 'API 5L hàn') + ', tₘ = ' + tm + ' [mm]', T, want, 1e-9);
+      yes('Đặt ' + want + ' mm vẫn còn ≥ ' + tm + ' mm', T - C.underTol(o, T) >= tm - 1e-9);
+    }
+
     /* Chọn schedule nhẹ nhất theo chiều dày, không theo tên */
     {
       const a = SEL.runRange(mk({ P: 6, c: 0 }), ['18'])[0];
@@ -167,6 +179,10 @@
     chk('S A312 TP304 đến 204 °C [MPa]', M.levels('b31_3', 'a312_304')[1].S, 128, 1e-9);
     chk('S A312 TP316L đến 427 °C [MPa]', M.levels('b31_3', 'a312_316l').slice(-1)[0].S, 88.9, 1e-9);
     chk('F giao cắt đường mặt cứng không ống lồng, Class 2', D.F_TABLE[3].F[2], 0.5, 1e-9);
+    chk('F thiết bị tách lỏng, B31.8-2014', D.F_TABLE.find(x => x.id === 'f14b').F[0], 0.4, 1e-9);
+    chk('SMYS API 5L Gr.B, bản 44 trở đi [MPa]', M.levels('b31_8', 'api5l_b')[0].S, 245, 1e-9);
+    chk('SMYS API 5L Gr.B, B31.8-2014 Phụ lục D [MPa]', M.levels('b31_8', 'api5l_b')[1].S, 241, 1e-9);
+    chk('NPS 1-1/2 XXS [mm]', D.wallOf('1-1/2', 'XXS'), 10.15, 1e-9);
     chk('F tuyến ống, Class 1 Div 2', D.F_TABLE[0].F[1], 0.72, 1e-9);
     yes('Vật liệu A106 chỉ cho phép ống đúc', M.joints('a106b').join() === 'smls');
 

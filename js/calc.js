@@ -18,11 +18,16 @@
 
    ── Dung sai chế tạo và áp suất lớn nhất cho phép (MAWP) ─────────────────
      T′ = T_nom·(1 − tol)  hoặc  T_nom − tol_mm ;   Đạt khi T′ ≥ tm
+     API 5L Bảng 11 (bản 44 trở đi), phần âm:
+       ống đúc:  T ≤ 4: 0,5 · 4–25: 0,125T · ≥ 25: max(3,0; 0,1T)  [mm]
+       ống hàn:  T ≤ 5: 0,5 · 5–15: 0,1T · ≥ 15: 1,5               [mm]
      MAWP: đảo chính phương trình trên với chiều dày còn lại a = T′ − c
 */
 (function (root) {
   'use strict';
   const EPS = 1e-9;
+
+  const isApi = o => o.tolType === 'api_s' || o.tolType === 'api_w';
 
   /* ---------------- kiểm tra số liệu vào ---------------- */
   function validate(code, o) {
@@ -35,7 +40,9 @@
       : 'Chưa có ứng suất cho phép S của vật liệu.');
     need(o.E > 0 && o.E <= 1, 'E phải nằm trong khoảng 0 < E ≤ 1.');
     need(o.c >= 0, 'Chiều dày cộng thêm c không được âm hoặc để trống.');
-    if (o.tolType === 'mm') {
+    if (isApi(o)) {
+      // dung sai theo bảng, không có số nhập
+    } else if (o.tolType === 'mm') {
       need(o.tol >= 0, 'Dung sai chế tạo [mm] không được âm hoặc để trống.');
     } else {
       need(o.tol >= 0 && o.tol < 0.5, 'Dung sai chế tạo phải từ 0 đến dưới 50 %.');
@@ -51,8 +58,26 @@
   }
 
   /* ---------------- dung sai ---------------- */
-  const afterTol = (o, Tnom) => o.tolType === 'mm' ? Tnom - o.tol : Tnom * (1 - o.tol);
-  const orderFor = (o, tm) => o.tolType === 'mm' ? tm + o.tol : tm / (1 - o.tol);
+  function underTol(o, T) {
+    if (o.tolType === 'mm') return o.tol;
+    if (o.tolType === 'api_s') return T <= 4 ? 0.5 : (T < 25 ? 0.125 * T : Math.max(3, 0.1 * T));
+    if (o.tolType === 'api_w') return T <= 5 ? 0.5 : (T < 15 ? 0.1 * T : 1.5);
+    return T * o.tol;
+  }
+  const afterTol = (o, Tnom) => Tnom - underTol(o, Tnom);
+  /* Chiều dày danh nghĩa nhỏ nhất để afterTol ≥ tm */
+  function orderFor(o, tm) {
+    if (o.tolType === 'mm') return tm + o.tol;
+    if (o.tolType === 'api_s') {
+      if (tm <= 3.5) return tm + 0.5;
+      if (tm < 21.875) return tm / 0.875;
+      return Math.max(25, tm <= 27 ? tm + 3 : tm / 0.9);
+    }
+    if (o.tolType === 'api_w') {
+      return tm <= 4.5 ? tm + 0.5 : (tm < 13.5 ? tm / 0.9 : tm + 1.5);
+    }
+    return tm / (1 - o.tol);
+  }
 
   function finish(out, o, pmax) {
     out.tOrder = orderFor(o, out.tm);
@@ -145,7 +170,7 @@
     const { P, D } = o;
     const k = 2 * o.S * o.F * o.E * o.Tf;
     const warnings = [];
-    if (o.tol > 0) {
+    if (isApi(o) || o.tol > 0) {
       warnings.push({ lv: 'info',
         text: 'Đang trừ thêm dung sai chế tạo. t của B31.8 là chiều dày danh nghĩa, dung ' +
               'sai đã nằm trong F — trừ thêm là thiên về an toàn.',
@@ -165,5 +190,5 @@
   }
 
   root.PTW = root.PTW || {};
-  root.PTW.calc = { compute, b31_3, b31_1, b31_8 };
+  root.PTW.calc = { compute, b31_3, b31_1, b31_8, underTol, orderFor, isApi };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

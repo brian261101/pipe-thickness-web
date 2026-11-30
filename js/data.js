@@ -42,7 +42,7 @@
     '3/4': { '10': 2.11, '30': 2.41, '40': 2.87, '80': 3.91, '160': 5.56, 'STD': 2.87, 'XS': 3.91, 'XXS': 7.82, '5S': 1.65, '10S': 2.11, '40S': 2.87, '80S': 3.91 },
     '1': { '10': 2.77, '30': 2.9, '40': 3.38, '80': 4.55, '160': 6.35, 'STD': 3.38, 'XS': 4.55, 'XXS': 9.09, '5S': 1.65, '10S': 2.77, '40S': 3.38, '80S': 4.55 },
     '1-1/4': { '10': 2.77, '30': 2.97, '40': 3.56, '80': 4.85, '160': 6.35, 'STD': 3.56, 'XS': 4.85, 'XXS': 9.7, '5S': 1.65, '10S': 2.77, '40S': 3.56, '80S': 4.85 },
-    '1-1/2': { '10': 2.77, '30': 3.18, '40': 3.68, '80': 5.08, '160': 7.14, 'STD': 3.68, 'XS': 5.08, 'XXS': 10.16, '5S': 1.65, '10S': 2.77, '40S': 3.68, '80S': 5.08 },
+    '1-1/2': { '10': 2.77, '30': 3.18, '40': 3.68, '80': 5.08, '160': 7.14, 'STD': 3.68, 'XS': 5.08, 'XXS': 10.15, '5S': 1.65, '10S': 2.77, '40S': 3.68, '80S': 5.08 },
     '2': { '10': 2.77, '30': 3.18, '40': 3.91, '80': 5.54, '160': 8.74, 'STD': 3.91, 'XS': 5.54, 'XXS': 11.07, '5S': 1.65, '10S': 2.77, '40S': 3.91, '80S': 5.54 },
     '2-1/2': { '10': 3.05, '30': 4.78, '40': 5.16, '80': 7.01, '160': 9.53, 'STD': 5.16, 'XS': 7.01, 'XXS': 14.02, '5S': 2.11, '10S': 3.05, '40S': 5.16, '80S': 7.01 },
     '3': { '10': 3.05, '30': 4.78, '40': 5.49, '80': 7.62, '160': 11.13, 'STD': 5.49, 'XS': 7.62, 'XXS': 15.24, '5S': 2.11, '10S': 3.05, '40S': 5.49, '80S': 7.62 },
@@ -102,10 +102,13 @@
   }
 
   /* Dung sai chế tạo (phần mỏng đi cho phép).
-     pct: T′ = T_nom·(1 − tol);  mm: T′ = T_nom − tol */
+     pct: T′ = T_nom·(1 − tol);  mm: T′ = T_nom − tol
+     api_s / api_w: API 5L (bản 44 trở đi) Bảng 11 — xem js/calc.js */
   const TOLERANCES = [
     { id: 'pct125', type: 'pct', v: 12.5,
       label: '12,5 % — A106, A53, A312, A333, A335 (đúc / hàn)' },
+    { id: 'api_s', type: 'api_s', v: 0, label: 'API 5L Bảng 11 — ống đúc' },
+    { id: 'api_w', type: 'api_w', v: 0, label: 'API 5L Bảng 11 — ống hàn' },
     { id: 'mm03', type: 'mm', v: 0.3,
       label: '0,3 mm — ống hàn từ thép tấm (A358, A671, A672, A691)' },
     { id: 'zero', type: 'pct', v: 0,
@@ -147,7 +150,7 @@
     if (endId === 'weld') return null;
     if (codeKey === 'b31_8') {
       const t = wallOf(nps, 'STD');
-      return t ? { t: t, name: 'STD tối thiểu (ống ren / rãnh)', basis: 'ASME B31.8 §841.1' } : null;
+      return t ? { t: t, name: 'STD tối thiểu (ống ren / rãnh)', basis: 'ASME B31.8 §841.1.5 (a)' } : null;
     }
     if (codeKey === 'b31_3' && endId === 'npt' && upTo(nps, '6')) {
       // Bảng 314.2.1, Normal Fluid Service
@@ -163,7 +166,7 @@
   const JOINTS = {
     b31_3: [
       { id: 'smls', E: 1.00, welded: false, label: 'Ống đúc (SMLS) — E = 1,00',
-        spec: 'API 5L; A53 loại S; A106; A333; A179, A312, A334, A369, A376, A524, A790' },
+        spec: 'API 5L; A53 loại S; A106; A333; A335; A179, A312, A334, A369, A376, A524, A790' },
       { id: 'erw', E: 0.85, welded: true, label: 'Hàn điện trở (ERW) — E = 0,85',
         spec: 'API 5L; A53 loại E; A135; A333; A587' },
       { id: 'efw1', E: 0.80, welded: true, label: 'EFW một phía, không RT — E = 0,80',
@@ -205,9 +208,9 @@
       { id: 'smls', E: 1.00, welded: false, label: 'Ống đúc (SMLS) — E = 1,00',
         spec: 'API 5L; A53 loại S; A106; A333' },
       { id: 'erw', E: 1.00, welded: true, label: 'Hàn điện trở (ERW) — E = 1,00',
-        spec: 'API 5L; A53 loại E; A135; A333' },
-      { id: 'saw5l', E: 1.00, welded: true, label: 'Hàn hồ quang chìm (SAW) — E = 1,00',
-        spec: 'API 5L; A381; A671/A672/A691 lớp 12, 22, 32, 42, 52' },
+        spec: 'API 5L; A53 loại E; A135; A333; A984' },
+      { id: 'saw5l', E: 1.00, welded: true, label: 'Hàn hồ quang chìm (SAW), laser — E = 1,00',
+        spec: 'API 5L; A381; A1005; A1006 (laser); A671/A672/A691 lớp 12, 22, 32, 42, 52' },
       { id: 'efw1', E: 0.80, welded: true, label: 'Hàn hồ quang (EFW) — E = 0,80',
         spec: 'A134; A139; A671/A672/A691 lớp 13, 23, 33, 43, 53' },
       { id: 'fbw', E: 0.60, welded: true, label: 'Hàn lò (furnace butt) — E = 0,60',
@@ -281,8 +284,10 @@
       F: [0.60, 0.60, 0.60, 0.50, 0.40] },
     { id: 'f13', label: 'Đường ống trạm nén khí',
       F: [0.50, 0.50, 0.50, 0.50, 0.40] },
-    { id: 'f14', label: 'Thiết bị tách lỏng làm từ ống và phụ kiện, không hàn bên trong',
+    { id: 'f14', label: 'Thiết bị tách lỏng làm từ ống và phụ kiện, không hàn bên trong — B31.8 bản mới',
       F: [0.50, 0.50, 0.50, 0.50, 0.40] },
+    { id: 'f14b', label: 'Thiết bị tách lỏng … — B31.8 bản 2014 trở về trước, 49 CFR 192.165',
+      F: [0.40, 0.40, 0.40, 0.40, 0.40] },
     { id: 'f15', label: 'Gần nơi tập trung đông người trong Location Class 1 và 2',
       F: [0.50, 0.50, 0.50, 0.50, 0.40] }
   ];

@@ -135,7 +135,10 @@
     out.push('c = ăn mòn + ren/rãnh = ' + f(o.cCorr, 2) + ' + ' + f(o.cMech, 3) + ' = ' +
       f(o.c, 3) + ' mm');
     out.push('tₘ = t + c = ' + f(r.t, 3) + ' + ' + f(o.c, 3) + ' = ' + f(r.tm, 3) + ' mm');
-    out.push(o.tolType === 'mm'
+    out.push(C.isApi(o)
+      ? 'Đặt hàng ≥ tₘ + dung sai API 5L Bảng 11 = ' + f(r.tm, 3) + ' + ' + f(r.tOrder - r.tm, 3) +
+        ' = ' + f(r.tOrder, 3) + ' mm'
+      : o.tolType === 'mm'
       ? 'Đặt hàng ≥ tₘ + dung sai = ' + f(r.tm, 3) + ' + ' + f(o.tol, 2) + ' = ' +
         f(r.tOrder, 3) + ' mm'
       : 'Đặt hàng ≥ tₘ / (1 − dung sai) = ' + f(r.tm, 3) + ' / (1 − ' + f(o.tol, 3) +
@@ -162,7 +165,7 @@
          ['Y', base.codeKey === 'b31_1' ? 'y' : 'Y', 'Hệ số vật liệu', -1]])
       .concat([['cCorr', 'c', 'Dư ăn mòn', +1], ['cMech', 'c', 'Chiều sâu ren / rãnh', +1],
                ['tol', 'tol', 'Dung sai chế tạo', +1]]);
-    const items = list.map(([key, sym, name, sign]) => {
+    const items = list.filter(x => x[0] !== 'tol' || !C.isApi(base)).map(([key, sym, name, sign]) => {
       const o = inputFor(base, nps);
       const value = o[key];
       o[key] = value * (1 + 0.1 * sign);

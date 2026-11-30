@@ -20,6 +20,8 @@
   }
 
   function tolText(ctx) {
+    if (ctx.tolType === 'api_s') return 'API 5L Bảng 11 (ống đúc)';
+    if (ctx.tolType === 'api_w') return 'API 5L Bảng 11 (ống hàn)';
     return ctx.tolType === 'mm' ? ctx.tol.toFixed(2) + ' mm' : (ctx.tol * 100).toFixed(1) + ' %';
   }
 
@@ -50,8 +52,12 @@
       (ctx.endId === 'groove' ? ' — sâu ' + ctx.groove.toFixed(2) + ' + ' +
         D.GROOVE_TOL[ctx.codeKey].toFixed(2) + ' mm, cộng vào c' : ''),
       null, 0, '']);
-    p.push(['', 'Dung sai chế tạo (âm)', ctx.tolType === 'mm' ? ctx.tol : ctx.tol * 100,
-      ctx.tolType === 'mm' ? 2 : 1, ctx.tolType === 'mm' ? 'mm' : '%']);
+    if (/^api/.test(ctx.tolType)) {
+      p.push(['', 'Dung sai chế tạo (âm): ' + tolText(ctx), null, 0, '']);
+    } else {
+      p.push(['', 'Dung sai chế tạo (âm)', ctx.tolType === 'mm' ? ctx.tol : ctx.tol * 100,
+        ctx.tolType === 'mm' ? 2 : 1, ctx.tolType === 'mm' ? 'mm' : '%']);
+    }
     if (ctx.structMin > 0) {
       p.push(['', 'Chiều dày tối thiểu kết cấu (yêu cầu dự án)', ctx.structMin, 2, 'mm']);
     }

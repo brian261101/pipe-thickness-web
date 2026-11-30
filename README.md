@@ -61,7 +61,7 @@ MAWP: đảo chính phương trình của bộ tiêu chuẩn với chiều dày 
 | **Y** (y) | 0,4 mặc định; thành dày thì tự tính | giảm → dày lên |
 | **F**, **T** (B31.8) | F theo 16 hạng mục × 5 Location Class (Bảng 841.1.6-2); T nhập tay | giảm → dày lên |
 | **c** | dư ăn mòn + chiều sâu ren NPT theo NPS, hoặc rãnh + dung sai (B31.3: 0,5 mm; B31.1: 0,40 mm) | tăng → dày lên |
-| **Dung sai chế tạo** | 12,5 %, 0,3 mm, 0, hoặc tự nhập (% hay mm) | tăng → dày lên |
+| **Dung sai chế tạo** | 12,5 %; API 5L Bảng 11 (tự chọn khi ống là API 5L); 0,3 mm; 0; hoặc tự nhập | tăng → dày lên |
 | **Chiều dày tối thiểu** | kết cấu, schedule tối thiểu dự án chọn, Bảng 314.2.1 (ren, B31.3), STD (ren/rãnh, B31.8) | giới hạn dưới |
 
 B31.1: Phụ lục A ghi trị **S×E**. Với ống hàn, nhập trị của ống đúc cùng mác rồi chọn kiểu mối
@@ -81,7 +81,7 @@ E, W, Y, c, dung sai nằm ngoài khoảng hợp lệ thì **từ chối tính**
 
 ## Tự kiểm chứng
 
-Nút **Tự kiểm chứng** chạy **115 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
+Nút **Tự kiểm chứng** chạy **141 phép** trong trình duyệt: 33 phép so với tính tay theo (3a);
 (3a) khớp (3b); MAWP đảo ngược đúng cho cả ba bộ tiêu chuẩn; thành dày khớp Lamé với c = 0 và
 c = 2; nhánh `y` của B31.1; B31.8 tính tay; ren, rãnh theo từng tiêu chuẩn, dung sai mm, STD tối thiểu của B31.8; chọn schedule nhẹ nhất theo
 chiều dày; chiều tác động của từng thông số; và từ chối các số liệu sai.
@@ -90,8 +90,19 @@ chiều dày; chiều tác động của từng thông số; và từ chối cá
 
 ## Đã đối chiếu
 
-| Tiêu chuẩn | Bản đã đọc | Phần khớp |
-|---|---|---|
+| Dữ liệu | Văn bản đã đọc |
+|---|---|
+| Công thức, Y, W, E (302.3.4, A-1B), S (A-1), ren (314.2.1) của B31.3 | ASME B31.3-2016 |
+| Công thức, y, W, E, ren / rãnh của B31.1 | ASME B31.1-2022 |
+| Công thức, F, E, T, SMYS, ống ren của B31.8 | ASME B31.8-2014 và 2003; 49 CFR 192 |
+| D và chiều dày 5S, 10S, 40S, 80S; không ren trên 5S / 10S | ASME B36.19M-2004 |
+| D và chiều dày thép carbon | ANSI B36.10-1979, bảng B36.10M thứ cấp (346 ô trùng) |
+| Giới hạn chảy, dung sai | API 5L bản 43 và 46; ASTM A53, A106 (2010), A671 (2010), A672, A691 (2009) |
+
+Dự án dùng bản khác thì phải đối chiếu lại. Thiết bị tách lỏng có F khác nhau giữa các bản B31.8 nên có
+hai dòng riêng.
+
+---|---|---|
 | B31.3 | 2016 | pt (3a), t ≥ D/6, P/SE > 0,385, c; E Bảng 302.3.4; W Bảng 302.3.5; Y Bảng 304.1.1 |
 | B31.1 | 2022 | pt (7), D/tₘ < 6; E Bảng 102.4.3-1; W Bảng 102.4.7-1; y Bảng 104.1.2-1; §102.4.2 |
 | B31.3 | 2016 | S Bảng A-1: A53, A106, A333-6, API 5L, A312; Bảng 314.2.1 |

@@ -111,6 +111,7 @@
       else if ($('tolsel').value === 'zero') $('tolsel').value = 'pct125';
     }
     onJoint(); onTol(); loadS();
+    if (changed) autoTol();
   }
 
   /* ---------------- E, W theo kiểu ống ---------------- */
@@ -154,6 +155,17 @@
     if (t.v !== null) $('tol').value = t.v;
     $('tol').readOnly = t.v !== null;
     $('lbl-tol').textContent = 'Dung sai [' + (t.type === 'mm' ? 'mm' : '%') + ']';
+    $('lbl-tol').parentElement.style.display = /^api/.test(t.type) ? 'none' : '';
+  }
+  /* Ống API 5L dùng dung sai Bảng 11 (đúc / hàn); vật liệu khác quay về 12,5 %.
+     Không đụng tới dung sai người dùng tự chọn. */
+  function autoTol() {
+    const ci = codeInfo(), j = jointInfo();
+    if (!ci || !j || ci.key === 'b31_8') return;
+    const cur = $('tolsel').value;
+    if (['pct125', 'api_s', 'api_w'].indexOf(cur) < 0) return;
+    $('tolsel').value = /^api5l/.test($('mat').value) ? (j.welded ? 'api_w' : 'api_s') : 'pct125';
+    onTol();
   }
   const endInfo = () => D.ENDS.find(e => e.id === $('end').value);
   function onEnd() {
@@ -224,7 +236,7 @@
       F: num($('F').value), Tf: num($('Tf').value),
       c: num($('c').value), endId: $('end').value,
       groove: $('end').value === 'groove' ? num($('groove').value) : 0,
-      tolType: t.type, tol: t.type === 'mm' ? tol : tol / 100,
+      tolType: t.type, tol: /^api/.test(t.type) ? 0 : (t.type === 'mm' ? tol : tol / 100),
       structMin: sm > 0 ? sm : 0, minSched: $('minsch').value,
       fam: $('sfam').value || (M.byId($('mat').value) || {}).fam || 'cs'
     };
@@ -524,10 +536,10 @@
     if (!$('m-date').value) $('m-date').value = new Date().toLocaleDateString('vi-VN');
 
     $('code').addEventListener('change', () => onCode(true));
-    $('mat').addEventListener('change', () => { fillJoint(); onJoint(); loadS(); });
+    $('mat').addEventListener('change', () => { fillJoint(); onJoint(); autoTol(); loadS(); });
     $('Spick').addEventListener('change', onSpick);
     for (const id of ['fac', 'cls']) $(id).addEventListener('change', onF);
-    $('joint').addEventListener('change', onJoint);
+    $('joint').addEventListener('change', () => { onJoint(); autoTol(); });
     $('tolsel').addEventListener('change', onTol);
     $('end').addEventListener('change', onEnd);
     $('S').addEventListener('input', onSinput);
